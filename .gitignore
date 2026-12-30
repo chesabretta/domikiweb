@@ -1,8 +1,9 @@
-# Ключи и настройки окружения — никогда в git
+# Ключи, пароли и настройки окружения — никогда в git
 .dev.vars
 .env
 .env.*
 !.env.example
+.dostupy.local.md
 
 # Локальная база, фото и состояние Netlify
 .netlify/
@@ -17,3 +18,8 @@ dist/
 .DS_Store
 *.log
 .vscode/
+
+# Подлинники остаются только на диске: автоматическая проверка не пропускает
+# их в GitHub. Загрузить их в репозиторий может Дима вручную, через сайт.
+docs/istochniki/original/*.pdf
+docs/istochniki/original/chat-proshlogo-ii.txt

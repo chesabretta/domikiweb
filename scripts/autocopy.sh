@@ -38,7 +38,7 @@ if [ -n "$HITS" ]; then
 fi
 
 # Файлы, которых в репозитории быть не должно, даже если кто-то их добавил
-for f in .dev.vars .env .env.local; do
+for f in .dev.vars .env .env.local .dostupy.local.md; do
   if git diff --cached --name-only | grep -qx "$f"; then
     echo "АВТОКОПИЯ ОСТАНОВЛЕНА: в коммит попал $f. Он в .gitignore и не должен уходить в GitHub."
     git reset >/dev/null
