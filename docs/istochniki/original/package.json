@@ -1,0 +1,26 @@
+{
+  "name": "domiki-backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "owner": "node scripts/owner.mjs",
+    "test": "node test/run.mjs",
+    "check": "node scripts/check.mjs",
+    "mail": "node scripts/mail.mjs",
+    "stripe": "npx @stripe/cli listen --events payment_intent.succeeded,invoice.paid,charge.refunded --forward-to localhost:8787/api/stripe/webhook",
+    "deploy": "npx -y netlify-cli@27 deploy --prod"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15",
+    "@netlify/cache": "^4.2.5",
+    "@netlify/database": "^2.0.6"
+  },
+  "devDependencies": {
+    "@netlify/dev": "^5.3.0",
+    "@netlify/dev-utils": "^6.1.3"
+  }
+}

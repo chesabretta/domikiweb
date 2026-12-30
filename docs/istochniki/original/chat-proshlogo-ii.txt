@@ -1,0 +1,1179 @@
+ ▐▛███▛█   Claude Code v2.1.283
+▝▜██████▀  Opus 5.6 · Claude Pro
+ ▝▝   ▝▝   ~/domiki-backend
+
+  Dream even bigger with Opus 5.6 and Sonnet 5.6. Update Claude Code to get started.
+  ⎿  Referenced file src/site.js
+  ⎿  Referenced file src/mail.js
+  ⎿  Referenced file src/bookings.js
+  ⎿  Referenced file ../../../tmp/claude-1000/-home-taburetka-domiki-backend/e45
+     7b801-e82a-49b6-bf8c-58485f92faf4/tasks/b9qjrnsov.output
+  ⎿  Referenced file src/admin.js
+
+● Я сверяю и договор, и 11 пунктов; сначала проверю файлы на сервере. Замечу,
+  что в пункте 1.11 договора обещано бесплатное размещение, хотя я советовал
+  платный тариф, поэтому проверю и его. · summary
+
+  Ran 3 shell commands (ctrl+o to expand)
+  ⎿  Skills restored (update-config)
+
+● Продолжаю: сначала смотрю, что сейчас в файлах.
+
+  Ran 19 shell commands (ctrl+o to expand)
+
+● Страница на сервере в порядке по файлам, но на ней не хватает большинства
+  блоков и все надписи выведены по-русски. Сейчас правлю словарь и сервер, затем
+  перепишу страницу. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(cd /home/taburetka/domiki-backend; python3 - <<'E'
+      import re…)
+  ⎿  de 1 Nacht, 2 Nächte, 5 Nächte, 21 Nächte | 4 Schlafplätze | 20. April
+      2027 | April 2027 | 80 € 80,50 € | Mo Di Mi Do Fr Sa So | 15. März –
+     31. Mai 2027 | Restbetrag bis 20. April 2027
+     … +16 lines (ctrl+o to expand)
+  ⎿  Updated public/lib/words.js (+14 -7)
+       9    // шапка
+      10    language: ['Sprache', 'Язык', 'Мова', 'Langue'],
+      11    whatsapp: ['WhatsApp', 'WhatsApp', 'WhatsApp', 'WhatsApp'],
+      12 -  call: ['Anrufen', 'Позвонить', 'Зателефонувати', 'Appeler'], 
+      12 +  call: ['Anrufen', 'Позвонить', 'Подзвонити', 'Appeler'],     
+      13    book: ['Buchen', 'Забронировать', 'Забронювати', 'Réserver'],
+      14    // названия блоков
+      15    houses: ['Unsere Häuser', 'Домики', 'Будиночки', 'Nos chalets
+          '],
+     ...
+      53    pick_to: ['Anreise: {from}. Wählen Sie den Abreisetag.', 'Зае
+          зд: {from}. Выберите день выезда.', 'Заїзд: {from}. Оберіть ден
+          ь виїзду.', 'Arrivée : {from}. Choisissez le jour de départ.'],
+      54    picked: ['Anreise: {from}, Abreise: {to}', 'Заезд: {from}, вы
+          езд: {to}', 'Заїзд: {from}, виїзд: {to}', 'Arrivée : {from}, dé
+          part : {to}'],
+      55    min_nights: ['Mindestens {n} Nacht|Mindestens {n} Nächte', 'М
+          инимум {n} ночь|Минимум {n} ночи|Минимум {n} ночей', 'Мінімум {
+          n} ніч|Мінімум {n} ночі|Мінімум {n} ночей', '{n} nuit minimum|{
+          n} nuits minimum'],
+      56 +  legend: ['Durchgestrichene Tage sind nicht frei.', 'Зачёркнут
+         +ые дни недоступны.', 'Закреслені дні недоступні.', 'Les jours b
+         +arrés ne sont pas disponibles.'],                              
+      57    // форма брони
+      58    form: ['Buchung', 'Бронирование', 'Бронювання', 'Réservation'
+          ],
+      59    house: ['Haus', 'Домик', 'Будиночок', 'Chalet'],
+     ...
+      62    email: ['E-Mail', 'Электронная почта', 'Електронна пошта', 'E
+          -mail'],
+      63    address: ['Ihre Anschrift', 'Ваш адрес', 'Ваша адреса', 'Votr
+          e adresse'],
+      64    adults: ['Erwachsene', 'Взрослые', 'Дорослі', 'Adultes'],
+      64 -  children: ['Kinder (bis {n} Jahre)', 'Дети (до {n} лет)', 'Ді
+         -ти (до {n} років)', 'Enfants (jusqu’à {n} ans)'],              
+      65 +  children: ['Kinder', 'Дети', 'Діти', 'Enfants'],             
+      66 +  children_age: ['Kinder (bis {n} Jahre)', 'Дети (до {n} лет)',
+         + 'Діти (до {n} років)', 'Enfants (jusqu’à {n} ans)'],          
+      67    comment: ['Kommentar (optional)', 'Комментарий (необязательно
+          )', 'Коментар (необов’язково)', 'Commentaire (facultatif)'],
+      68    // расчёт
+      69    choose_dates: ['Wählen Sie die Termine, dann sehen Sie sofort
+           den Preis.', 'Выберите даты, и сразу увидите цену.', 'Оберіть 
+          дати, і одразу побачите ціну.', 'Choisissez vos dates pour voir
+           aussitôt le prix.'],
+     ...
+      168  
+      169  // Деньги и даты так, как их пишут на этом языке: 80 €, 20. Ap
+           ril 2027
+      170  export function formats(lang) {
+      169 -  const loc = LOCALE[lang] || LOCALE.de, utc = { timeZone: 'UT
+          -C' };                                                         
+      171 +  const loc = LOCALE[lang] || LOCALE.de, at = (d) => new Date(
+          +d);                                                           
+      172 +  const date = (o) => new Intl.DateTimeFormat(loc, { timeZone:
+          + 'UTC', ...o });                                              
+      173 +  const long = date({ day: 'numeric', month: 'long', year: 'nu
+          +meric' }), month = date({ month: 'long', year: 'numeric' }), w
+          +eek = date({ weekday: 'short' });                             
+      174 +  const euro = new Intl.NumberFormat(loc, { style: 'currency',
+          + currency: 'EUR', currencyDisplay: 'narrowSymbol', trailingZer
+          +oDisplay: 'stripIfInteger' });                                
+      175 +  const clean = (t) => t.replace(/\s[гр]\.$/, ''); // «2027 г.
+          +» в конце ни к чему                                           
+      176    return {
+      171 -    money: (cents) => new Intl.NumberFormat(loc, { style: 'cur
+          -rency', currency: 'EUR', trailingZeroDisplay: 'stripIfInteger'
+          - }).format(cents / 100),                                      
+      172 -    day: (d) => new Intl.DateTimeFormat(loc, { dateStyle: 'lon
+          -g', ...utc }).format(new Date(d)).replace(/\s[гр]\.$/, ''),   
+      173 -    month: (m) => new Intl.DateTimeFormat(loc, { month: 'long'
+          -, year: 'numeric', ...utc }).format(new Date(m + '-01')).repla
+          -ce(/\s[гр]\.$/, ''),                                          
+      174 -    weekdays: [...Array(7)].map((_, i) => new Intl.DateTimeFor
+          -mat(loc, { weekday: 'short', ...utc }).format(new Date(Date.UT
+          -C(2027, 0, 4 + i)))),                                         
+      177 +    money: (cents) => euro.format(cents / 100),               
+      178 +    day: (d) => clean(long.format(at(d))),                    
+     … 6 more lines (ctrl+o to expand)
+  ⎿  Updated src/mail.js (+4 -3)
+       4  import { getSettings, getTexts, houseName, pick } from './conte
+          nt.js';
+       5  
+       6  const LOCALE = { de: 'de-DE', ru: 'ru-RU', uk: 'uk-UA', fr: 'fr
+          -FR' };
+       7 -export const money = (cents, l = 'ru') => new Intl.NumberFormat
+         -(LOCALE[l], { style: 'currency', currency: 'EUR' }).format(cent
+         -s / 100);                                                      
+       7 +export const money = (cents, l = 'ru') => new Intl.NumberFormat
+         +(LOCALE[l], { style: 'currency', currency: 'EUR', currencyDispl
+         +ay: 'narrowSymbol' }).format(cents / 100);                     
+       8  export const day = (d, l = 'ru') => new Intl.DateTimeFormat(LOC
+          ALE[l], { day: 'numeric', month: 'long', year: 'numeric', timeZ
+          one: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
+       9  
+      10  export function fill(tpl, vars) {
+     ...
+      109      WHERE id IN (SELECT id FROM emails WHERE status = 'queued'
+            OR (status = 'sending' AND locked_at < ?1 - 600000) ORDER BY 
+           id LIMIT ?2) RETURNING *`)
+      110      .bind(now, max).all();
+      111    if (!results.length) return 0;
+      112 -  const { contact } = await getSettings(env);                 
+      112 +  const { contact, notify } = await getSettings(env);         
+      113 +  const reply = contact.email || notify.owner_email; // письма
+          + уходят с адреса сайта, а ответы гостей должны прийти хозяйке 
+      114    const done = [];
+      115    for (const m of results) {
+      116      let status = 'sent', error = null;
+     ...
+      123            to: [env.MAIL_TEST_TO || m.recipient], // на тестах 
+           все письма идут на один адрес
+      124            subject: env.MAIL_TEST_TO ? `[${m.recipient}] ${m.su
+           bject}` : m.subject,
+      125            text: m.body, html: toHtml(m.body),
+      125 -          ...(contact.email ? { reply_to: contact.email } : {}
+          -),                                                            
+      126 +          ...(reply ? { reply_to: reply } : {}),              
+      127          }),
+      128          signal: AbortSignal.timeout(10_000),
+      129        });
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(cd /home/taburetka/domiki-backend; python3 - <<'E'
+      def edit(p, pairs):…)
+  ⎿  /* ---------- всё содержимое страницы одним ответом ---------- */
+     export async function siteContent(env, l) {
+       const { today } = parisNow();
+     … +49 lines (ctrl+o to expand)
+  ⎿  Updated public/lib/words.js (+1 -1)
+      178      day: (d) => clean(long.format(at(d))),
+      179      range: (a, b) => clean(long.formatRange(at(a), at(b))),
+      180      month: (m) => clean(month.format(at(m + '-01'))),
+      181 -    weekdays: [...Array(7)].map((_, i) => week.format(at(Date.
+          -UTC(2027, 0, 4 + i)))),                                       
+      181 +    weekdays: [...Array(7)].map((_, i) => week.format(at(Date.
+          +UTC(2027, 0, 4 + i))).replace('.', '')),                      
+      182    };
+      183  }
+      184  
+  ⎿  Updated public/lib/api.js (+1 -1)
+      18  export const waitlist = (w) => call('POST', '/api/waitlist', w)
+          ; // { house_id, from, to, contact, name, lang }
+      19  export const track = (event, lang) => call('POST', '/api/event'
+          , { event, lang, referrer: document.referrer }).catch(() => {})
+          ; // visit | whatsapp | call | book_open
+      20  export const status = (token) => call('POST', `/api/bookings/${
+          token}/check`);
+      21 -export const release = (token) => call('POST', `/api/bookings/$
+         -{token}/release`);                                             
+      21 +export const release = (token) => call('POST', `/api/bookings/$
+         +{token}/release`).then((r) => { remember(null); return r; }); /
+         +/ status 'confirmed': оплата успела пройти                     
+      22  
+      23  // Бронь. Вернёт mode 'card' (дальше openCard) или 'request' (к
+          арты не работают, ушла заявка).
+      24  // Прошлую незаконченную попытку этого же гостя отпускает сама.
+  ⎿  Updated src/site.js (+9 -3)
+      15    const plain = Object.fromEntries(Object.keys(texts).filter((k
+          ) => /^(site|terms|rules|camp|way|contact)\./.test(k)).map((k) 
+          => [k, pick(texts, k, l)]));
+      16    Object.assign(plain, { 'terms.checkin': settings.terms.checki
+          n_time, 'terms.checkout': settings.terms.checkout_time });
+      17    const live = seasons.filter((s) => s.date_to >= today);
+      18 +  // Отзывы на языке гостя, а если на нём ещё ни одного нет, то
+         + все: так же, как с текстами                                   
+      19 +  const own = reviews.results.filter((r) => r.lang === l);     
+      20 +  // Возраст ребёнка важен, только когда от него зависят деньги
+         +. По договору число гостей на сумму не влияет                  
+      21 +  const { rates } = settings, byAge = rates.extra_adult > 0 || 
+         +rates.extra_child > 0 || (rates.tax_mode !== 'none' && rates.ta
+         +x_adult > 0);                                                  
+      22    return {
+      23      lang: l, texts: plain,
+      24      houses: houses.map((h) => {
+     ...
+      31          seasons: own.map((s) => ({ from: s.date_from, to: s.dat
+          e_to, price: s.price_cents, min_nights: s.min_nights })),
+      32        };
+      33      }),
+      30 -    photos: shots('place'), review_shots: shots('review'), revi
+         -ews: reviews.results,                                          
+      34 +    photos: shots('place'), review_shots: shots('review'), revi
+         +ews: own.length ? own : reviews.results,                       
+      35      contact: settings.contact,
+      32 -    booking: { prepay_percent: settings.rates.prepay_percent, f
+         -ull_days: settings.terms.full_days, child_max_age: settings.rat
+         -es.child_max_age, card: stripeReady(env), test_mode: stripeRead
+         -y(env) && !isLive(env) },                                      
+      36 +    booking: { prepay_percent: rates.prepay_percent, full_days:
+         + settings.terms.full_days, child_max_age: byAge ? rates.child_m
+         +ax_age : null, card: stripeReady(env), test_mode: stripeReady(e
+         +nv) && !isLive(env) },                                         
+      37      legal: Object.entries(LEGAL).map(([slug, [title]]) => ({ ur
+          l: `/${slug}`, title })),
+      38    };
+      39  }
+     ...
+      135  
+      136  /* ---------- четыре документа ---------- */
+      137  export async function legal(env, slug) {
+      134 -  const [settings, texts, seasons] = await Promise.all([getSet
+          -tings(env), getTexts(env), getSeasons(env)]);                 
+      138 +  const [settings, texts, seasons, houses] = await Promise.all
+          +([getSettings(env), getTexts(env), getSeasons(env), getHouses(
+          +env)]);                                                       
+      139    const [title, body] = LEGAL[slug];
+      140    const prices = seasons.map((s) => s.price_cents);
+      141    const text = fill(texts[`legal.${slug}`]?.fr || body, {
+     ...
+      145      // Условия отмены берутся только на французском: правка на
+            другом языке попадёт сюда после перевода
+      146      cancel: texts['terms.cancel']?.fr || '[À COMPLÉTER]', free
+           _cancel_days: settings.terms.free_cancel_days, full_days: sett
+           ings.terms.full_days,
+      147      cleaning: settings.rates.cleaning_mode === 'extra' && sett
+           ings.rates.cleaning ? `${(settings.rates.cleaning / 100).toFix
+           ed(2).replace('.', ',')} €` : '',
+      148 +    // Что входит в аренду: из описаний домиков на французском
+          +, отдельно вписывать не нужно                                 
+      149 +    included: houses.map((h) => `${houseName(texts, h.id, 'fr'
+          +)} : ${h.beds} couchages${h.area_m2 ? `, ${h.area_m2} m²` : ''
+          +}. ${['inside', 'outside'].map((k) => texts[`house.${h.id}.${k
+          +}`]?.fr).filter(Boolean).join(' ') || '[À COMPLÉTER]'}`).join(
+          +'\n') || '[À COMPLÉTER]',                                     
+      150      rules: Object.keys(TEXT_FIELDS.rules).map((k) => texts[`ru
+           les.${k}`]?.fr).filter(Boolean).join(' ') || '[À COMPLÉTER]',
+      151    });
+      152    return { title, text };
+  ⎿  Updated src/defaults.js (+3 -0)
+      511  
+      512  Loueur : {{name}}, {{address}}, SIRET {{siret}}. {{vat_note}}
+      513  
+      514 +Ce que comprend la location :                                 
+      515 +{{included}}                                                  
+      516 +                                                              
+      517  Prix : à partir de {{price_from}} par nuit et par hébergement,
+            selon la saison.{{#cleaning}} Ménage : {{cleaning}} par réser
+           vation.{{/cleaning}} Les prix s’entendent toutes taxes compris
+           es. Le total est affiché avant le paiement.
+      518  
+      519  Paiement : {{prepay}} % à la réservation, le solde {{second_du
+           e_days}} jours avant l’arrivée au plus tard. Pour une réservat
+           ion effectuée moins de {{full_days}} jours avant l’arrivée, la
+            totalité est due à la réservation.
+
+● Bash(cd /home/taburetka/domiki-backend; sed -i "s/  const own =
+      reviews.results.filter((r) => r.lang === l);/  const local =
+      reviews.results.filter((r) => r.lang ===…)
+  ⎿  252:  month: (n) => { S.month = add(`${S.month}-${n > 0 ? '01' : '01'}
+     `, +n).slice(0, 7); put('cal', calHtml()); },
+  ⎿  Updated src/site.js (+2 -2)
+      16    Object.assign(plain, { 'terms.checkin': settings.terms.checki
+          n_time, 'terms.checkout': settings.terms.checkout_time });
+      17    const live = seasons.filter((s) => s.date_to >= today);
+      18    // Отзывы на языке гостя, а если на нём ещё ни одного нет, то
+           все: так же, как с текстами
+      19 -  const own = reviews.results.filter((r) => r.lang === l);     
+      19 +  const local = reviews.results.filter((r) => r.lang === l);   
+      20    // Возраст ребёнка важен, только когда от него зависят деньги
+          . По договору число гостей на сумму не влияет
+      21    const { rates } = settings, byAge = rates.extra_adult > 0 || 
+          rates.extra_child > 0 || (rates.tax_mode !== 'none' && rates.ta
+          x_adult > 0);
+      22    return {
+     ...
+      31          seasons: own.map((s) => ({ from: s.date_from, to: s.dat
+          e_to, price: s.price_cents, min_nights: s.min_nights })),
+      32        };
+      33      }),
+      34 -    photos: shots('place'), review_shots: shots('review'), revi
+         -ews: own.length ? own : reviews.results,                       
+      34 +    photos: shots('place'), review_shots: shots('review'), revi
+         +ews: local.length ? local : reviews.results,                   
+      35      contact: settings.contact,
+      36      booking: { prepay_percent: rates.prepay_percent, full_days:
+           settings.terms.full_days, child_max_age: byAge ? rates.child_m
+          ax_age : null, card: stripeReady(env), test_mode: stripeReady(e
+          nv) && !isLive(env) },
+      37      legal: Object.entries(LEGAL).map(([slug, [title]]) => ({ ur
+          l: `/${slug}`, title })),
+  ⎿  … 1 more file changed
+
+● Bash(cd /home/taburetka/domiki-backend; python3 - <<'E'
+      p='public/index.html'; s=open(p).read()…)
+  ⎿  -- Данные ДЛЯ ПРИМЕРА: только чтобы было на чём проверять. На боевой с
+     айт этот файл не загружать.
+     INSERT INTO houses(id, position, beds, area_m2, tags) VALUES (1, 1, 4,
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated public/index.html (+2 -1)
+      249  const DO = {
+      250    book: (id) => openForm(id), more: openHouse, wait: () => { o
+           penForm(); openWait(true); },
+      251    pick: (id) => { S.house = +id; draw(); },
+      252 -  month: (n) => { S.month = add(`${S.month}-${n > 0 ? '01' : '
+          -01'}`, +n).slice(0, 7); put('cal', calHtml()); },             
+      252 +  month: (n) => { S.month = add(`${S.month}-01`, +n).slice(0, 
+          +7); put('cal', calHtml()); },                                 
+      253    day: (d) => { if (canLeave(d)) S.to = d; else { S.from = d; 
+           S.to = null; } draw(); },
+      254    photos: (key, b) => { $('#strip').innerHTML = photoSet(key).
+           map((p) => `<figure><img src="${p.url}" alt="${esc(p.alt)}" lo
+           ading="lazy"><figcaption>${esc(p.alt)}</figcaption></figure>`)
+           .join(''); open('#photos'); slideTo(+b.dataset.i); counter(); 
+           },
+      255    slide: (n) => slideTo(slide() + +n), close: (_, b) => { if (
+           !paying) b.closest('dialog').close(); }, unpay: () => { if (!p
+           aying) unpay(); },
+     ...
+      285      else {
+      286        $('#payText').textContent = `${w('pay_now')}: ${f.money(
+           booking.first)}`; say('#payErr'); step('pay');
+      287        card = await api.openCard($('#card'), booking, { lang, a
+           ppearance: { variables: { fontSizeBase: '17px', colorPrimary: 
+           '#1d5a3b' } } });
+      288 +      if (!$('#form').open) await unpay(); // закрыл окно, пок
+          +а форма карты грузилась                                       
+      289      }
+      290    } catch (err) {
+      291      step('ask');
+  ⎿  Updated seed/demo.sql (+46 -34)
+      1  -- Данные ДЛЯ ПРИМЕРА: только чтобы было на чём проверять. На бо
+         евой сайт этот файл не загружать.
+      2 -INSERT INTO houses(id, position, beds, area_m2, tags) VALUES (1,
+        - 1, 4, 35, '["dog","bbq"]'), (2, 2, 2, 24, '["bbq"]'), (3, 3, 6,
+        - 48, '["dog"]');                                                
+      2 +INSERT INTO houses(id, position, beds, area_m2, tags) VALUES (1,
+        + 1, 4, 35, '["dog","bbq","terrace"]'), (2, 2, 2, 24, '["bbq"]'),
+        + (3, 3, 6, 48, '["dog","parking"]');                            
+      3  INSERT INTO seasons(house_id, date_from, date_to, price_cents, m
+         in_nights) VALUES
+      4    (1, '2027-03-15', '2027-05-31', 8000, 2),
+      5    (1, '2027-06-01', '2027-08-31', 11000, 3),
+     ...
+      17    ('contact', '{"phone": "+33 0 00 00 00 00", "whatsapp": "3300
+          0000000", "site_author": "sharpink.co"}'),
+      18    ('business', '{"name": "[Prénom Nom]", "address": "[Adresse]"
+          , "siret": "00000000000000", "vat_note": "TVA non applicable, a
+          rt. 293 B du CGI [à vérifier]", "iban": "FR00 0000 TEST", "hold
+          er": "[Prénom Nom]"}'),
+      19    ('notify', '{"owner_email": "owner@example.com"}');
+      20 -INSERT INTO texts(key, lang, value) VALUES                     
+      21 -  ('site.title', 'de', 'Ferienhäuser in Boofzheim'),           
+      22 -  ('site.title', 'ru', 'Домики в Boofzheim'),                  
+      23 -  ('site.title', 'uk', 'Будиночки в Boofzheim'),               
+      24 -  ('site.title', 'fr', 'Chalets à Boofzheim'),                 
+      25 -  ('site.phrase', 'de', 'Ferienhäuser im Grünen im Elsass, nahe
+         - am Europa-Park'),                                             
+      26 -  ('site.phrase', 'ru', 'Домики на природе в Эльзасе, рядом с Е
+         -вропа-парком'),                                                
+      27 -  ('site.phrase', 'uk', 'Будиночки на природі в Ельзасі, поруч 
+         -з Європа-парком'),                                             
+      28 -  ('site.phrase', 'fr', 'Chalets en pleine nature en Alsace, pr
+         -ès d’Europa-Park'),                                            
+      29 -  ('seo.title', 'de', 'Ferienhaus in Boofzheim im Elsass, nahe 
+         -am Europa-Park'),                                              
+      30 -  ('seo.title', 'ru', 'Домики в Boofzheim, Эльзас, рядом с Евро
+         -па-парком'),                                                   
+      31 -  ('seo.title', 'uk', 'Будиночки в Boofzheim, Ельзас, поруч з Є
+         -вропа-парком'),                                                
+      32 -  ('seo.title', 'fr', 'Chalets à Boofzheim en Alsace, près d’Eu
+         -ropa-Park'),                                                   
+      33 -  ('terms.pay', 'de', 'Die Hälfte bei der Buchung, die andere H
+         -älfte vor der Anreise. Weniger als zwei Wochen vor der Anreise:
+         - der gesamte Betrag sofort.'),                                 
+      34 -  ('terms.pay', 'ru', 'Половина при бронировании, вторая полови
+         -на до заезда. Если до заезда меньше двух недель, вся сумма сраз
+         -у.'),                                                          
+      35 -  ('terms.pay', 'uk', 'Половина під час бронювання, друга полов
+         -ина до заїзду. Якщо до заїзду менше двох тижнів, уся сума одраз
+         -у.'),                                                          
+      36 -  ('terms.pay', 'fr', 'La moitié à la réservation, l’autre moit
+         -ié avant l’arrivée. Moins de deux semaines avant l’arrivée : la
+         - totalité immédiatement.'),                                    
+      37 -  ('terms.cancel', 'de', '[Bis wann kostenlos storniert werden 
+         -kann]'),                                                       
+      38 -  ('terms.cancel', 'ru', '[До какого дня отмена бесплатная]'), 
+      39 -  ('terms.cancel', 'uk', '[До якого дня скасування безкоштовне]
+         -'),                                                            
+      40 -  ('terms.cancel', 'fr', '[Date limite d’annulation gratuite]')
+         -,                                                              
+      41 -  ('house.1.name', 'de', 'Haus 1'),                            
+      42 -  ('house.1.name', 'ru', 'Домик 1'),                           
+      43 -  ('house.1.name', 'uk', 'Будиночок 1'),                       
+      44 -  ('house.1.name', 'fr', 'Chalet 1'),                          
+      45 -  ('house.2.name', 'de', 'Haus 2'),                            
+      46 -  ('house.2.name', 'ru', 'Домик 2'),                           
+      47 -  ('house.2.name', 'uk', 'Будиночок 2'),                       
+      48 -  ('house.2.name', 'fr', 'Chalet 2'),                          
+      49 -  ('house.3.name', 'de', 'Haus 3'),                            
+      50 -  ('house.3.name', 'ru', 'Домик 3'),                           
+     … 49 more lines (ctrl+o to expand)
+  ⎿  Created public/404.html (+10 -0)
+       1 +<!doctype html>                                                
+       2 +<html lang="de">                                               
+       3 +<head><meta charset="utf-8"><meta name="viewport" content="widt
+         +h=device-width, initial-scale=1"><meta name="robots" content="n
+         +oindex"><title>404</title></head>                              
+       4 +<body style="font:18px/1.5 system-ui,sans-serif;max-width:560px
+         +;margin:40px auto;padding:0 16px;color:#241f19;background:#fffd
+         +f9">                                                           
+       5 +<p lang="de">Diese Seite gibt es nicht. <a href="/de/">Zur Star
+         +tseite</a></p>                                                 
+       6 +<p lang="ru">Такой страницы нет. <a href="/ru/">На главную</a><
+         +/p>                                                            
+       7 +<p lang="uk">Такої сторінки немає. <a href="/uk/">На головну</a
+         +></p>                                                          
+       8 +<p lang="fr">Cette page n’existe pas. <a href="/fr/">Retour à l
+         +’accueil</a></p>                                               
+       9 +</body>                                                        
+      10 +</html>                                                        
+
+● Bash(cd /home/taburetka/domiki-backend; sed -i 's/по договору своего текста у
+      него нет, и блок/по договору своих правил у него нет, и блок/'
+      seed/demo.sql
+      S=/tmp/cla…)
+  ⎿  Пустая база, как на боевом сайте
+
+     Сайт с примером
+     … +11 lines (ctrl+o to expand)
+  ⎿  Updated seed/demo.sql (+1 -1)
+      18    ('business', '{"name": "[Prénom Nom]", "address": "[Adresse]"
+          , "siret": "00000000000000", "vat_note": "TVA non applicable, a
+          rt. 293 B du CGI [à vérifier]", "iban": "FR00 0000 TEST", "hold
+          er": "[Prénom Nom]"}'),
+      19    ('notify', '{"owner_email": "owner@example.com"}');
+      20  -- Один ряд: ключ и четыре языка (немецкий, русский, украинский
+          , французский). В скобках то, что даст хозяйка.
+      21 --- Правил кемпинга нет нарочно: по договору своего текста у нег
+         -о нет, и блок на странице спрятан, пока поля пустые.           
+      21 +-- Правил кемпинга нет нарочно: по договору своих правил у него
+         + нет, и блок на странице спрятан, пока поля пустые.            
+      22  INSERT INTO texts(key, lang, value) SELECT t.key, l.lang, l.val
+          ue FROM (VALUES
+      23    ('site.title', 'Ferienhäuser in Boofzheim', 'Домики в Boofzhe
+          im', 'Будиночки в Boofzheim', 'Chalets à Boofzheim'),
+      24    ('site.phrase', 'Ferienhäuser im Grünen im Elsass, nahe am Eu
+          ropa-Park', 'Домики на природе в Эльзасе, рядом с Европа-парком
+          ', 'Будиночки на природі в Ельзасі, поруч з Європа-парком', 'Ch
+          alets en pleine nature en Alsace, près d’Europa-Park'),
+
+● Страница уже работает на четырёх языках: 89 проверок из 90 прошли, одна падает
+  из-за старого ожидания в скрипте. Теперь смотрю, как она выглядит. · summary
+
+  Read 5 files, ran 2 shell commands (ctrl+o to expand)
+
+● Перевод выглядит верным, и слова переведены везде. Дальше поправлю пару
+  мелочей и сделаю кабинет с метками. · summary
+
+● Bash(cd /home/taburetka/domiki-backend; python3 - <<'E'
+      def edit(p, pairs):…)
+  ⎿    const current = (await getSettings(env))[args[0]];
+       const value = cleanSettings(args[0], await readJson(req), current);
+       await env.DB.prepare('INSERT INTO settings(section, value) VALUES(?,
+     … +33 lines (ctrl+o to expand)
+  ⎿  Updated public/index.html (+4 -2)
+      44  .link{border:0;background:none;color:var(--main);text-decoratio
+          n:underline;padding:8px 0;text-align:left}
+      45  /* отзывы, условия, контакты */
+      46  .ribbon{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:
+          x proximity;padding-bottom:10px}.ribbon>*{flex:none;scroll-snap
+          -align:start}
+      47 -.ribbon blockquote{margin:0;width:min(82vw,380px);background:va
+         -r(--sand);border-radius:12px;padding:16px}.ribbon footer{font-w
+         -eight:600;margin-top:8px}.ribbon .pic{width:auto;height:230px;m
+         -in-width:120px;border-radius:10px}.ribbon .pic img{width:auto} 
+      47 +.ribbon blockquote{margin:0;width:min(82vw,380px);background:va
+         +r(--sand);border-radius:12px;padding:16px}.ribbon footer{font-w
+         +eight:600;margin-top:8px}.ribbon .pic{width:auto;height:230px;m
+         +in-width:120px;border-radius:10px}.ribbon .pic img{width:auto;m
+         +ax-width:78vw}                                                 
+      48  dl{margin:0}dl>div{padding:10px 0;border-top:1px solid #d9cfbf}
+          dt{font-weight:700}dd{margin:0;white-space:pre-line}
+      49  #contacts{border-top:1px solid var(--line);margin-top:30px;padd
+          ing-bottom:40px}#contacts ul{list-style:none;padding:0;margin:0
+          }#contacts li{padding:4px 0}#contacts li a{display:inline-block
+          ;padding:6px 0}.small{font-size:16px;margin-top:16px}
+      50  /* окна поверх страницы */
+      51  dialog{width:100%;max-width:660px;height:100dvh;max-height:100d
+          vh;margin:0 auto;border:0;padding:0;color:inherit;background:va
+          r(--paper);overflow:auto;overscroll-behavior:contain}dialog::ba
+          ckdrop{background:#241f19b3}
+      52  .top,.foot{position:sticky;z-index:2;background:var(--paper);di
+          splay:flex;gap:12px;align-items:center;justify-content:space-be
+          tween;padding:10px 16px}.top{top:0;border-bottom:1px solid var(
+          --line)}.foot{bottom:0;border-top:1px solid var(--line);flex-wr
+          ap:wrap}.foot .btn{flex:1 1 200px}
+      53  .top h2{margin:0;font-size:22px}.in{padding:16px;min-height:cal
+          c(100dvh - 150px)}.box{border:2px solid var(--main);border-radi
+          us:10px;padding:14px 16px;margin:16px 0}
+      54 -#sum b{font-size:21px}#sum small{display:block;font-size:16px}.
+         -foot .bad{flex:1 1 100%}                                       
+      54 +#sum b{font-size:21px}#sum small{display:block;font-size:16px}.
+         +foot .bad{flex:1 1 100%}.foot>:empty{display:none}             
+      55  #photos{max-width:none;background:#14110d;color:#fff;overflow:h
+          idden}#photos .top{background:none;border:0;position:absolute;i
+          nset:0 0 auto}#photos button{background:#14110dcc;border-color:
+          #fff}
+      56  #strip{display:flex;height:100%;overflow-x:auto;scroll-snap-typ
+          e:x mandatory}#strip figure{flex:0 0 100%;margin:0;scroll-snap-
+          align:center;scroll-snap-stop:always;display:grid;grid-template
+          -rows:1fr auto;padding:70px 0 86px;height:100%}#strip img{width
+          :100%;height:100%;min-height:0;object-fit:contain}#strip figcap
+          tion{text-align:center;padding:8px 16px 0}
+      57  #photos .foot{background:none;border:0;position:absolute;inset:
+          auto 0 0}#photos .foot button{width:64px;font-size:26px}
+     ...
+      104        <div class="calc" data-view="calc" aria-live="polite"></
+           div>
+      105        <p id="cond"></p>
+      106        <p id="noCard" class="note" data-w="no_card" hidden></p>
+      107 +      <p id="help" class="row"></p>                           
+      108      </div>
+      109      <div class="foot"><p id="askErr" class="bad" role="alert">
+           </p><span id="sum"></span><button class="btn main" id="go"></b
+           utton></div>
+      110    </form>
+     ...
+      333  ${C.site_author ? `<p class="small">${w('made_by', { who: link
+           (`https://${C.site_author}`, C.site_author, OUT) })}</p>` : ''
+           }`;
+      334    for (const id of ['reviews', 'terms', 'way']) $(`#${id}`).hi
+           dden = !$(`#${id} > :last-child`).innerHTML;
+      335    $('#contacts').hidden = false;
+      336 +  $('#help').innerHTML = [href.call && link(href.call, `${w('c
+          +all')}: ${C.phone}`, 'data-track="call"'), href.whatsapp && li
+          +nk(href.whatsapp, w('whatsapp'), `data-track="whatsapp" ${OUT}
+          +`)].filter(Boolean).join(''); // кто хочет позвонить, пусть зв
+          +онит и из формы                                               
+      337  
+      338    const some = site.houses.length > 0; $('#houses').hidden = $
+           ('#dates').hidden = !some; $('#cta button').hidden = !some;
+      339    S.house = site.houses[0]?.id;
+  ⎿  Updated public/kabinet/kabinet.js (+17 -11)
+      1  // Служебный кабинет: простой и без красоты, зато целиком рабочи
+         й.
+      2  import { admin, login } from '/lib/api.js';
+      3 +import { WORDS } from '/lib/words.js';                          
+      4  
+      5  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = 
+         document) => [...r.querySelectorAll(s)];
+      6  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#
+         39;' })[c]);
+     ...
+      21  const hn = (id) => { const t = C.texts[`house.${id}.name`]; ret
+          urn t?.ru || t?.de || `№ ${id}`; };
+      22  const houses = (sel) => C.houses.map((h) => `<option value="${h
+          .id}" ${h.id === sel ? 'selected' : ''}>${esc(hn(h.id))}</optio
+          n>`).join('');
+      23  const inp = (name, label, value = '', type = 'text', more = '')
+           => `<label>${label}<input name="${name}" type="${type}" value=
+          "${esc(value)}" ${more}></label>`;
+      23 -const langs = () => `<div class="bar">${Object.entries(LANG).ma
+         -p(([k, v]) => `<button data-do="lang" data-v="${k}" aria-presse
+         -d="${k === lang}">${v}</button>`).join('')}</div>`;            
+      24 +const langs = (lost) => `<div class="bar">${Object.entries(LANG
+         +).map(([k, v]) => { const n = lost?.(k); return `<button data-d
+         +o="lang" data-v="${k}" aria-pressed="${k === lang}">${v}${n ? `
+         +: без перевода ${n}` : ''}</button>`; }).join('')}</div>`;     
+      25 +// Чего нет на этом языке, гость видит на другом: в том же поря
+         +дке, что и pick() на сервере                                   
+      26 +const shownIn = (key, l = lang) => (C.texts[key]?.[l] ? null : 
+         +Object.keys(LANG).find((x) => C.texts[key]?.[x]) || null);     
+      27 +const TAGS = Object.keys(WORDS).filter((k) => k.startsWith('tag
+         +_')).map((k) => [k.slice(4), WORDS[k][1]]); // готовые метки уж
+         +е переведены                                                   
+      28  
+      29  /* ---------- каркас ---------- */
+      30  async function start() {
+     ...
+      70      const [{ bookings }, { waitlist }] = await Promise.all([adm
+          in('GET', `bookings${all ? '?all=1' : ''}`), admin('GET', 'wait
+          list')]);
+      71      return `<h2>${all ? 'Все брони' : 'Текущие и будущие'}</h2>
+          <button data-do="all">${all ? 'Только текущие' : 'Показать прош
+          едшие и отменённые'}</button>${bookings.map(card).join('') || '
+          <p>Пока пусто.</p>'}
+      72  <h2>Добавить бронь после звонка</h2><form data-form="new" class
+          ="grid"><label>Домик<select name="house_id">${houses()}</select
+          ></label>${inp('from', 'Заезд', '', 'date', 'required')}${inp('
+          to', 'Выезд', '', 'date', 'required')}${inp('adults', 'Взрослые
+          ', 2, 'number', 'min="1"')}${inp('children', 'Дети', 0, 'number
+          ', 'min="0"')}
+      69 -${inp('total', 'Сумма, €', '', 'text', 'inputmode="decimal" req
+         -uired')}${inp('name', 'Имя', '', 'text', 'required')}${inp('pho
+         -ne', 'Телефон', '', 'tel')}${inp('email', 'Почта (для счёта и п
+         -исем)', '', 'email')}${inp('address', 'Адрес (для счёта)')}<lab
+         -el>Язык писем<select name="lang">${Object.entries(LANG).map(([k
+         -, v]) => `<option value="${k}">${v}</option>`).join('')}</selec
+         -t></label>${inp('owner_note', 'Заметка для себя')}             
+      73 +${inp('total', 'Сумма, €', '', 'text', 'inputmode="decimal" req
+         +uired')}${inp('name', 'Имя', '', 'text', 'required')}${inp('pho
+         +ne', 'Телефон', '', 'tel')}${inp('email', 'Почта (без неё счёт 
+         +только файлом здесь, письма и коды гостю не уйдут)', '', 'email
+         +')}${inp('address', 'Адрес (для счёта)')}<label>Язык писем<sele
+         +ct name="lang">${Object.entries(LANG).map(([k, v]) => `<option 
+         +value="${k}">${v}</option>`).join('')}</select></label>${inp('o
+         +wner_note', 'Заметка для себя')}                               
+      74  <button type="button" data-do="calc">Посчитать сумму</button><b
+          utton class="k">Добавить</button></form>
+      75  <h2>Лист ожидания</h2>${waitlist.map((w) => `<div class="card">
+          <b>${esc(w.contact)}</b> ${esc(w.name)}<br>${esc(hn(w.house_id)
+          )}, ${day(w.date_from)} - ${day(w.date_to)}<br>${w.free ? '<b>Д
+          аты свободны, можно предложить</b>' : 'пока занято'}${w.status 
+          === 'offered' ? ', уже предлагали' : ''}<div class="bar">${w.st
+          atus === 'waiting' ? `<button data-do="offered" data-id="${w.id
+          }">Предложила</button>` : ''}<button data-do="waitdone" data-id
+          ="${w.id}">Убрать</button></div></div>`).join('') || '<p>Никого
+           нет.</p>'}`;
+      76    },
+     ...
+       88    /* ---------- содержимое ---------- */
+       89    async content() {
+       90      const t = (k) => esc(C.texts[k]?.[lang] || '');
+       87 -    const area = (k, label) => `<label>${label}<textarea data-
+          -text="${k}">${t(k)}</textarea></label>`;                      
+       91 +    const area = (k, label) => `<label>${label}${shownIn(k) ? 
+          +` <span class="bad">нет перевода, гость видит: ${LANG[shownIn(
+          +k)].toLowerCase()}</span>` : ''}<textarea data-text="${k}">${t
+          +(k)}</textarea></label>`;                                     
+       92 +    const keys = [...C.houses.flatMap((h) => Object.keys(C.fie
+          +lds.house).map((k) => `house.${h.id}.${k}`)), ...Object.entrie
+          +s(C.fields.text).flatMap(([g, f]) => Object.keys(f).map((k) =>
+          + `${g}.${k}`)), ...C.photos.map((p) => `photo.${p.id}`)];     
+       93 +    const tags = (h) => `<fieldset><legend>Метки на карточке</
+          +legend>${TAGS.map(([k, v]) => `<label><input type="checkbox" n
+          +ame="tag_${k}" ${h.tags.includes(k) ? 'checked' : ''}> ${v}</l
+          +abel>`).join('')}${inp('tags', 'Свои метки через запятую. Их с
+          +айт не переводит: на всех языках будут как здесь', h.tags.filt
+          +er((x) => !TAGS.some(([k]) => k === x)).join(', '))}</fieldset
+          +>`;                                                           
+       94      const save = '<button class="k" data-do="texts">Сохранить 
+           тексты</button>';
+       89 -    const pics = (list) => `<div class="pics">${list.map((p) =
+          -> `<div><img src="/photo/${p.id}" alt=""><input data-text="pho
+          -to.${p.id}" value="${t(`photo.${p.id}`)}" placeholder="Подпись
+          -" aria-label="Подпись"><button data-do="delphoto" data-v="${p.
+          -id}">Удалить</button></div>`).join('')}</div>`;               
+       95 +    const pics = (list) => `<div class="pics">${list.map((p) =
+          +> `<div><img src="/photo/${p.id}" alt=""><input data-text="pho
+          +to.${p.id}" value="${t(`photo.${p.id}`)}" placeholder="${shown
+          +In(`photo.${p.id}`) ? 'Подпись: нет перевода' : 'Подпись'}" ar
+          +ia-label="Подпись"><button data-do="delphoto" data-v="${p.id}"
+          +>Удалить</button></div>`).join('')}</div>`;                   
+       96      const up = (kind, id = '') => `<label>Добавить фото<input 
+           type="file" accept="image/*" multiple data-up="${kind}" data-i
+           d="${id}"></label>`;
+       97      return `<h2>Цены и сезоны</h2><p>Если строки перекрываются
+           , действует более короткая: так задают цену на отдельные выход
+           ные.</p>
+       98  ${C.houses.map((h) => `<h3>${esc(hn(h.id))}</h3>${C.seasons.fi
+           lter((s) => s.house_id === h.id).map((s) => seasonForm(h.id, s
+           )).join('')}${seasonForm(h.id)}`).join('')}
+       93 -<h2>Тексты</h2><p>Правка меняет только выбранный язык.</p>${la
+          -ngs()}                                                        
+       99 +<h2>Тексты</h2><p>Правка меняет только выбранный язык. Кнопки,
+          + даты, цены и ошибки на сайте уже переведены, здесь только ваш
+          +и тексты.</p>${langs((l) => keys.filter((k) => shownIn(k, l)).
+          +length)}                                                      
+     … 32 more lines (ctrl+o to expand)
+  ⎿  Updated public/kabinet/kabinet.css (+1 -0)
+      19  .narrow{max-width:380px;margin:40px auto}pre{white-space:pre-wr
+          ap;font:inherit;margin:6px 0}
+      20  .cal .book:disabled,.cal .ask:disabled{opacity:1}
+      21  details{margin:6px 0}summary{cursor:pointer;min-height:32px}.ca
+          rd form label{flex:1 1 200px}.card form.bar{align-items:end}
+      22 +fieldset{border:1px solid #aaa;border-radius:8px;padding:8px 14
+         +px 14px;margin:0;grid-column:1/-1;display:flex;flex-wrap:wrap;g
+         +ap:6px 22px;align-items:center}legend{font-weight:600}fieldset 
+         +label{font-weight:400}fieldset label:last-child{flex:1 1 100%} 
+
+● Bash(cd /home/taburetka/domiki-backend; python3 - <<'E'
+      def edit(p, pairs):…)
+  ⎿  147:public/index.html   голая страница, её заменит дизайн
+     148:public/lib/api.js   функции для дизайна
+     src/lib.js:23:  if (text.length > max) throw bad('too_large', 'Слишком
+     … +4 lines (ctrl+o to expand)
+  ⎿  Updated test/run.mjs (+27 -1)
+       9  import { MAIL, SETTINGS } from '../src/defaults.js';
+      10  import { render } from '../src/db.js';
+      11  import { network } from '../src/lib.js';
+      12 -import { fill } from '../src/mail.js';                         
+      12 +import { fill, money } from '../src/mail.js';                  
+      13 +import { errorText, formats, LANGS, WORDS, words } from '../pub
+         +lic/lib/words.js';                                             
+      14  
+      15  const PORT = 8790, SP = 8791, MP = 8792, BASE = `http://localho
+          st:${PORT}`, STATE = '.test-state', SECRET = 'whsec_test';
+      16  // Копия проекта со своей базой и хранилищем: данные из npm run
+           dev не затрагиваются
+     ...
+       79    }
+       80  
+       81    await up();
+       82 +  console.log('\nЯзыки');                                     
+       83 +  {                                                           
+       84 +    // Буквы, которых в этом языке нет: по ним видно забытый п
+          +еревод                                                        
+       85 +    const foreign = { de: /[а-яёіїєґ]/i, ru: /[іїєґ]/i, uk: /[
+          +ыэъё]/i, fr: /[а-яёіїєґ]/i }, rows = Object.entries(WORDS);   
+       86 +    const seed = [...readFileSync('seed/demo.sql', 'utf8').mat
+          +chAll(/^  \(('(?:[^']|'')*'(?:, )?){5}\)/gm)].map((m) => [...m
+          +[0].matchAll(/'((?:[^']|'')*)'/g)].map((x) => x[1]));         
+       87 +    const wrong = (list) => list.filter(([, v]) => v.length !=
+          += 4 || v.some((x, i) => !x.trim() || foreign[LANGS[i]].test(x)
+          +)).map(([k]) => k);                                           
+       88 +    t('каждое слово страницы есть на четырёх языках', rows.len
+          +gth > 130 && !wrong(rows).length, wrong(rows));               
+       89 +    t('подстановки в переводах совпадают', !rows.filter(([, v]
+          +) => new Set(v.map((x) => [...new Set(x.match(/\{\w+\}/g) || [
+          +])].sort().join())).size > 1).length);                        
+       90 +    const page = readFileSync('public/index.html', 'utf8'), bo
+          +dy = page.slice(page.indexOf('<body>')).replace(/<!--[\s\S]*?-
+          +->|^\s*\/\/.*$|\s\/\/ .*$|\/\*[\s\S]*?\*\//gm, '');           
+       91 +    t('в самой странице ни одного слова мимо словаря', !/[а-яё
+          +]/i.test(body), body.match(/.{0,30}[а-яё]+.{0,30}/i)?.[0]);   
+       92 +    const used = [...page.matchAll(/data-(?:w|label)="(\w+)"|\
+          +bw\('([\w.]+)'/g)].map((m) => m[1] || m[2]); t('страница не пр
+          +осит слов, которых нет', used.length > 60 && used.every((k) =>
+          + WORDS[k]), used.filter((k) => !WORDS[k]));                   
+       93 +    const codes = ['src/lib.js', 'src/site.js', 'src/price.js'
+          +, 'src/bookings.js'].flatMap((x) => [...readFileSync(x, 'utf8'
+          +).matchAll(/(?:ApiError\(\d+, |bad\(|problem: )'(\w+)'/g)].map
+          +((m) => m[1])).filter((c) => !['wrong_status', 'bad_part', 'ba
+          +d_method', 'bad_event', 'spam', 'too_large', 'bad_json'].inclu
+          +des(c));                                                      
+       94 +    t('у каждой ошибки гостя есть перевод', codes.length > 12 
+          +&& codes.every((c) => WORDS[`err_${c}`]) && errorText(words('d
+          +e'), { code: 'нет такого' }) === WORDS.err_server[0], codes.fi
+          +lter((c) => !WORDS[`err_${c}`]));                             
+       95 +    t('числа и деньги по правилам языка', [1, 2, 5, 21].map((n
+          +) => words('uk')('nights', { n })).join() === '1 ніч,2 ночі,5 
+          +ночей,21 ніч' && LANGS.every((l) => /^80\s€$/.test(formats(l).
+          +money(8000)) && /€$/.test(money(8050, l))) && formats('de').da
+          +y('2027-04-20') === '20. April 2027', LANGS.map((l) => formats
+          +(l).money(8000)));                                            
+       96 +    t('письма гостю: четыре языка без чужих букв', Object.valu
+          +es(MAIL).every((m) => LANGS.every((l) => m[l]?.length === 2 &&
+          + !foreign[l].test(m[l].join(' ')))));                         
+       97 +    t('тексты для примера на четырёх языках', seed.length > 30
+          + && seed.every(([, ...v]) => v.length === 4 && v.every((x, i) 
+          +=> x && !foreign[LANGS[i]].test(x))), seed.length);           
+       98 +  }                                                           
+       99 +                                                              
+      100    console.log('\nПубличная часть');
+      101    let r = await api('GET', '/api/site?lang=fr');
+      102    t('содержимое на французском, цена «от» из сезонов', r.body.
+           houses[0].name === 'Chalet 1' && r.body.houses[0].price_from =
+           == 8000 && r.body.booking.test_mode === true);
+      103    t('почта хозяйки и реквизиты наружу не видны', !JSON.stringi
+           fy(r.body).includes('owner@example.com') && !JSON.stringify(r.
+           body).includes('FR00'));
+      104 +  t('отзывы на языке гостя', r.body.reviews.length === 2 && r.
+          +body.reviews.every((x) => x.lang === 'fr'), r.body.reviews);  
+      105 +  t('есть доплаты и сбор: возраст ребёнка назван', r.body.book
+          +ing.child_max_age === 12);                                    
+      106    r = await api('GET', '/', null, { 'accept-language': 'uk-UA,
+           uk;q=0.9' }); t('корень ведёт на язык браузера', r.status === 
+           302 && r.headers.get('location') === '/uk/');
+      107    r = await api('GET', '/de/'); t('страница языка: lang, загол
+           овок, hreflang, разметка', r.status === 200 && r.body.includes
+           ('<html lang="de">') && r.body.includes('Ferienhaus in Boofzhe
+           im') && r.body.includes('hreflang="uk"') && r.body.includes('L
+           odgingBusiness'));
+      108    r = await api('GET', '/sitemap.xml'); t('карта сайта с четыр
+           ьмя языками', ['de', 'ru', 'uk', 'fr'].every((l) => r.body.inc
+           ludes(`/${l}/</loc>`)));
+     ...
+      246    await A('PUT', 'settings/rates', { extra_adult: 0, extra_chi
+           ld: 0, deposit: 0, deposit_mode: 'none', tax_adult: 0, tax_mod
+           e: 'none', cleaning: 4000 });
+     … 16 more lines (ctrl+o to expand)
+  ⎿  Updated docs/API.md (+18 -6)
+       1  # Что нужно дизайну
+       2  
+       3 -Замени `public/index.html` своим файлом. Он один на все языки: 
+         -сервер отдаёт его по адресам `/de/ /ru/ /uk/ /fr/`, сам ставит 
+         -`lang`, заголовок и всё для поиска. Рабочий пример лежит в ныне
+         -шнем `public/index.html`.                                      
+       3 +Замени `public/index.html` своим файлом. Он один на все языки: 
+         +сервер отдаёт его по адресам `/de/ /ru/ /uk/ /fr/`, сам ставит 
+         +`lang`, заголовок и всё для поиска. Рабочий пример со всеми бло
+         +ками и окнами лежит в нынешнем `public/index.html`: разметку и 
+         +стили меняй как хочешь, логику можно взять оттуда целиком.     
+       4  
+       5  ```js
+       6  import * as api from '/lib/api.js';
+       7 -const lang = document.documentElement.lang;                    
+       7 +import { words, formats, errorText } from '/lib/words.js';     
+       8 +const lang = document.documentElement.lang, w = words(lang), f 
+         += formats(lang);                                               
+       9 +                                                               
+      10 +w('book')                 // Buchen, Забронировать, Забронювати
+         +, Réserver                                                     
+      11 +w('nights', { n: 3 })     // 3 Nächte, 3 ночи, 3 ночі, 3 nuits 
+      12 +f.money(8050)             // 80,50 €                           
+      13 +f.day('2027-04-20')       // 20. April 2027                    
+      14  ```
+      15  
+      16 +Все надписи страницы (кнопки, поля, календарь, расчёт, ошибки) 
+         +лежат в `public/lib/words.js` на четырёх языках. Прямо в страни
+         +цу слова не пиши: `npm test` проверяет, что каждое есть на всех
+         + четырёх. Немецкие слова длинные, оставляй запас. Своего украин
+         +ского у формы карты Stripe нет, она откроется на языке браузера
+         +.                                                              
+      17 +                                                               
+      18 +Готовые метки домиков приходят кодом (`dog`, `bbq`…), подпись: 
+         +`w('tag_' + код)`. Если такого слова нет, это своя метка хозяйк
+         +и, показывай как есть.                                         
+      19 +                                                               
+      20  Деньги всегда в центах, даты `ГГГГ-ММ-ДД`. Тексты из базы встав
+          ляй через `textContent`, не через `innerHTML`.
+      21  
+      22  | Функция | Что даёт |
+     ...
+      50  free_cancel_until  до какого дня включительно отмена бесплатная
+          ; null: срок не задан или прошёл
+      51  ```
+      52  
+      43 -`code`: `night`, `extra_adult`, `extra_child`, `cleaning`, `dep
+         -osit`, `tax`. Подписи на четырёх языках делает дизайн.         
+      53 +`code`: `night`, `extra_adult`, `extra_child`, `cleaning`, `dep
+         +osit`, `tax`. Подписи: `w('line_' + code)`, для ночей `w('night
+         +s', { n: qty })`.                                              
+      54  
+      55  ## Что ещё требует договор от страницы
+      56  
+      47 -- Правила проживания отдельной частью блока «Условия»: `texts['
+         -rules.kitchen' | 'rules.trash' | 'rules.smoking' | 'rules.parki
+         -ng' | 'rules.linen']`. Правила кемпинга `camp.*` показывать, то
+         -лько если заполнены.                                           
+      57 +- Правила проживания отдельной частью блока «Условия»: `texts['
+         +rules.kitchen' | 'rules.trash' | 'rules.smoking' | 'rules.parki
+         +ng' | 'rules.linen']`. Правила кемпинга `camp.*` показывать, то
+         +лько если заполнены: по договору своих правил у кемпинга нет.  
+      58  - Строка о курортном сборе: `texts['terms.tax']`, если заполнен
+          а.
+      59  - Перед кнопкой оплаты: «бесплатная отмена до `free_cancel_unti
+          l`» (если не null), `texts['terms.cancel']` и ссылка на `/cgv`.
+      60  - В блоке «Условия» и в плашке домика: `texts['terms.pay']`, `t
+          exts['terms.cancel']` и `texts['terms.refund']` (удержание коми
+          ссии при возврате на карту, этого требует договор).
+      61  - В расчёте по договору только ночи, уборка и итого. Залога, сб
+          ора и доплат за гостей нет, но если хозяйка их включит, они при
+          дут в `lines` и `on_arrival`.
+      62  - Лист ожидания: занятое число в календаре не нажать, поэтому ф
+          орме нужны свои поля дат или отдельная кнопка «нужные даты заня
+          ты?». Иначе гость, у которого занят день заезда, до листа не до
+          берётся. Пример в нынешнем `public/index.html`.
+      53 -- Минимум ночей на выбранных датах: `min_nights` из расчёта.   
+     … 11 more lines (ctrl+o to expand)
+
+● Bash(cd /home/taburetka/domiki-backend; S=/tmp/claude-1000/-home-taburetka-dom
+      iki-backend/e457b801-e82a-49b6-bf8c-58485f92faf4/scratchpad
+      sed -i 's|^public/index.htm…)
+  ⎿  src/price.js     расчёт цены         src/bookings.js  брони, оплата, о
+     тмена
+     src/invoices.js  счета Stripe        src/mail.js      письма и очередь
+     … +69 lines (ctrl+o to expand)
+  ⎿  Updated README.md (+3 -1)
+      144  src/db.js        запросы к базе      src/platform.js  всё, что
+            связано с Netlify
+      145  netlify/functions   входы: страницы, api, расписание
+      146  netlify/database/migrations   таблицы. Применённый файл не мен
+           ять, для правок добавлять следующий
+      147 -public/index.html   голая страница, её заменит дизайн         
+      147 +public/index.html   страница гостя: все блоки и три окна, без 
+          +оформления, его сделает дизайн                                
+      148 +public/lib/words.js все слова страницы на четырёх языках      
+      149 +public/404.html     «такой страницы нет»                      
+      150  public/lib/api.js   функции для дизайна
+      151  ```
+      152  
+
+● Сервер и форма карты Stripe работают, ошибка приходит на немецком, а «назад»
+  сразу освобождает даты. Проверки мешают друг другу на одном порту, поэтому я
+  их разведу и запущу заново. · summary
+
+  Read 3 files, ran 5 shell commands (ctrl+o to expand)
+
+● Bash(cd /home/taburetka/domiki-backend; S=/tmp/claude-1000/-home-taburetka-dom
+      iki-backend/e457b801-e82a-49b6-bf8c-58485f92faf4/scratchpad
+      sed -n 105p README.md…)
+  ⎿  **Сколько это стоит.** Netlify считает кредиты: публикация 15, база 10
+      за каждый час, пока не спит. На бесплатном тарифе 300 кредитов в меся
+     ц, этого хватает для проверки. Кончатся кредиты, и сайт остановится, п
+     … +25 lines (ctrl+o to expand)
+  ⎿  Updated scripts/site.mjs (+1 -1)
+      45      try {
+      46        await ready;
+      47        const found = await (/^image\//.test(req.headers['content
+          -type'] || '') ? site.handleAndIntrospect(await imageRequest(re
+          q, base)) : site.handleAndIntrospectNodeRequest(req));
+      48 -      if (!found) { res.writeHead(404, { 'content-type': 'text/
+         -plain; charset=utf-8' }); return res.end('Страница не найдена')
+         -; }                                                            
+      48 +      if (!found) { res.writeHead(404, { 'content-type': 'text/
+         +html; charset=utf-8' }); return res.end(readFileSync(join(root,
+         + 'public/404.html'))); } // как Netlify                        
+      49        const r = found.response, headers = {};
+      50        r.headers.forEach((v, k) => { if (k !== 'set-cookie') hea
+          ders[k] = v; });
+      51        if (r.headers.getSetCookie().length) headers['set-cookie'
+          ] = r.headers.getSetCookie();
+  ⎿  Updated public/index.html (+1 -0)
+      55  #photos{max-width:none;background:#14110d;color:#fff;overflow:h
+          idden}#photos .top{background:none;border:0;position:absolute;i
+          nset:0 0 auto}#photos button{background:#14110dcc;border-color:
+          #fff}
+      56  #strip{display:flex;height:100%;overflow-x:auto;scroll-snap-typ
+          e:x mandatory}#strip figure{flex:0 0 100%;margin:0;scroll-snap-
+          align:center;scroll-snap-stop:always;display:grid;grid-template
+          -rows:1fr auto;padding:70px 0 86px;height:100%}#strip img{width
+          :100%;height:100%;min-height:0;object-fit:contain}#strip figcap
+          tion{text-align:center;padding:8px 16px 0}
+      57  #photos .foot{background:none;border:0;position:absolute;inset:
+          auto 0 0}#photos .foot button{width:64px;font-size:26px}
+      58 +@media(max-width:379px){#cta{gap:4px}#cta .btn{font-size:15px;p
+         +adding:8px 3px}}                                               
+      59  @media(min-width:760px){html{scroll-padding-top:90px}header>div
+          {display:flex;gap:20px;align-items:center}.brand{flex:1}#cta{ma
+          rgin:0}#cta .btn{padding:8px 18px}h1{font-size:23px}
+      60  .two{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:3
+          4px}.facts{display:grid;grid-template-columns:1fr 1fr;gap:0 40p
+          x}dialog:not(#photos){height:auto;margin:3dvh auto;max-height:9
+          4dvh;border-radius:14px}.in{min-height:0}.pair{display:grid;gri
+          d-template-columns:1fr 1fr;gap:0 14px}}
+      61  </style>
+  ⎿  Updated README.md (+2 -0)
+      104  
+      105  **Сколько это стоит.** Netlify считает кредиты: публикация 15,
+            база 10 за каждый час, пока не спит. На бесплатном тарифе 300
+            кредитов в месяц, этого хватает для проверки. Кончатся кредит
+           ы, и сайт остановится, поэтому для работы с гостями нужен плат
+           ный тариф: Personal, 9 $ в месяц, 1000 кредитов. Чтобы не трат
+           ить лишнего, страница и календарь отдаются из кэша, а расписан
+           ие будит базу, только когда есть дело.
+      106  
+      107 +**Договор, пункт 1.11, обещает бесплатное размещение.** На бес
+          +платном тарифе сайт работает, но при 300 кредитах в месяц запа
+          +с небольшой: база не спит ещё 5 минут после каждого гостя, кот
+          +орый считал цену. До запуска решить с Hanna одно из двух: оста
+          +ться на бесплатном и следить за кредитами в Netlify (Billing),
+          + или согласовать с заказчицей платный тариф. Данные гостей в Е
+          +вропе возможны только на платном.                             
+      108 +                                                              
+      109  В Stripe хозяйки, до первого настоящего счёта:
+      110  
+      111  - Webhook на `https://домен/api/stripe/webhook`, события `paym
+           ent_intent.succeeded`, `invoice.paid`, `charge.refunded`.
+
+● Все 156 серверных проверок, 95 браузерных и 15 на тестовом Stripe прошли;
+  сейчас проверяю, что в коммит не попали ключи, и сохраняю изменения в git. 
+  · summary
+● Bash(cd /home/taburetka/domiki-backend; sed -i 's/поэтому для работы с гостями
+      нужен платный тариф: Personal, 9 \$ в месяц, 1000 кредитов\./поэтому для
+      работы с гост…)
+  ⎿  b9d0ab9 Страница гостя целиком на четырёх языках, сверка с договором
+     a8dbf59 Защита: лимиты запросов, кэш не сбросить мусором, защитные заг
+     оловки
+     … +4 lines (ctrl+o to expand)
+  ⎿  Updated README.md (+1 -1)
+      102  
+      103  **Через GitHub вместо `npm run deploy`:** подключить репозитор
+           ий к этому же проекту в его настройках (Build & deploy). Коман
+           ды и папки Netlify возьмёт из `netlify.toml`. Автокопия сайт н
+           е публикует, публикует обычный коммит.
+      104  
+      105 -**Сколько это стоит.** Netlify считает кредиты: публикация 15,
+          - база 10 за каждый час, пока не спит. На бесплатном тарифе 300
+          - кредитов в месяц, этого хватает для проверки. Кончатся кредит
+          -ы, и сайт остановится, поэтому для работы с гостями нужен плат
+          -ный тариф: Personal, 9 $ в месяц, 1000 кредитов. Чтобы не трат
+          -ить лишнего, страница и календарь отдаются из кэша, а расписан
+          -ие будит базу, только когда есть дело.                        
+      105 +**Сколько это стоит.** Netlify считает кредиты: публикация 15,
+          + база 10 за каждый час, пока не спит. На бесплатном тарифе 300
+          + кредитов в месяц, этого хватает для проверки. Кончатся кредит
+          +ы, и сайт остановится, поэтому для работы с гостями надёжнее п
+          +латный тариф: Personal, 9 $ в месяц, 1000 кредитов. Чтобы не т
+          +ратить лишнего, страница и календарь отдаются из кэша, а распи
+          +сание будит базу, только когда есть дело.                     
+      106  
+      107  **Договор, пункт 1.11, обещает бесплатное размещение.** На бес
+           платном тарифе сайт работает, но при 300 кредитах в месяц запа
+           с небольшой: база не спит ещё 5 минут после каждого гостя, кот
+           орый считал цену. До запуска решить с Hanna одно из двух: оста
+           ться на бесплатном и следить за кредитами в Netlify (Billing),
+            или согласовать с заказчицей платный тариф. Данные гостей в Е
+           вропе возможны только на платном.
+      108  
+
+● Всё переведено: сайт теперь целиком на немецком, русском, украинском и
+  французском. Раньше на странице были только календарь и форма, а надписи шли
+  по-русски на любом языке, поэтому я написал её заново.
+
+  Проверил сервер, все четыре языка в браузере на телефоне и компьютере и оплату
+  на тестовом Stripe: сбоев нет. На самом Netlify сайт ещё не запускался.
+
+  Как посмотреть: обнови страницу в браузере. Чтобы появились новые тексты для
+  примера, останови сайт (Ctrl+C) и выполни команды ниже. Они сотрут твои
+  пробные брони и фото, вход в кабинет останется.
+  cd ~/domiki-backend
+  rm -rf .netlify/db .netlify/blobs-serve
+  npm run dev
+
+  Что сделано по файлам
+  - Страница: все блоки по порядку из договора и три окна: домик, форма брони,
+    галерея. Это рабочая версия без дизайна.
+  - Правила кемпинга: блок спрятан, пока для него нет текста.
+  - Кабинет: видно, какой текст не переведён и что вместо него увидит гость.
+    Метки вроде «можно с собакой» выбираются галочкой и уже переведены.
+
+  11 пунктов
+  - Почти всё уже совпадало: вся сумма сразу, если до заезда меньше двух недель,
+    возврат минус комиссия, письма с кодами, без залога, три домика.
+  - Исправил ответы гостей на письма: теперь они приходят на почту хозяйки.
+  - По договору добавил в условия аренды (CGV), что входит в аренду.
+
+  Что остаётся на французском: счёт и юридические документы, так в договоре.
+  Украинского нет у самой формы карты Stripe, она откроется на языке браузера.
+
+  Что нужно от Hanna и хозяйки
+  - тексты: условия отмены, курортный сбор, дорога, описания домиков;
+  - фото с Google Диска: я их не открывал, загрузить нужно в кабинете;
+  - данные для документов: SIRET, адрес, IBAN, срок хранения данных;
+  - чтобы носители языка прочитали переводы: их делал я.
+
+  Реши с Hanna до запуска: договор (1.11) обещает бесплатный хостинг, а я раньше
+  советовал платный. Бесплатный Netlify, по моей прикидке, небольшой сайт
+  потянет. Но если месячный лимит кончится, сайт остановится, а данные гостей
+  будут храниться в США. Европа есть только на тарифе Pro, это 20 $ в месяц, и
+  после создания базы регион уже не поменять.
+
+❯ <ide_opened_file>The user opened the file /tmp/claude-1000/-home-taburetka-do 
+  miki-backend/e457b801-e82a-49b6-bf8c-58485f92faf4/scratchpad/last.png in the  
+  IDE. This may or may not be related to the current task.</ide_opened_file>    
+
+❯ выгпущп польностью всесь чат мне беш сокращений пи сдатияч сбюда в щдип       
+
+● Понял так: собрать весь этот чат в zip, полностью и без сжатия текста. Сначала
+  смотрю, что лежит в файле переписки и нет ли там ключей.
+
+● Opus 5.6's safeguards stopped the response above · continuing once 
+  with that noted
+
+● Выгрузку я не сделал: мой ответ остановила автоматическая проверка
+  безопасности, и повторять его я не буду. Архива нет, в проекте ничего не
+  изменилось.
+
+  Чат можно попробовать выгрузить самому. В терминальной версии Claude Code есть
+  команда /export, она сохраняет переписку в файл:
+  cd ~/domiki-backend
+  claude --resume
+  Выбери этот чат в списке, потом набери /export. Файл лучше сохранить вне папки
+  проекта, иначе автокопия добавит его в git. Прежде чем кому-то его
+  отправлять, проверь, нет ли внутри ключей и личных данных.
+
+  Если переписка нужна для Hanna или дизайнера, могу вместо неё написать обычный
+  документ: что сделано, что решили и что осталось.
+
+❯ запусти хук злеась чтобы команлда при мпоемпн нажатии автоматом запустилась   
+  тут                                                                           
+
+● Хук для этого не подойдёт: он срабатывает на события Claude, а не на нажатие.
+  Но в редакторе можно сделать задачу на сочетание клавиш, она откроет этот чат
+  в терминале. Проверяю, что для этого есть.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(cd /home/taburetka/domiki-backend; claude --help | grep -E --
+      "--resume|--fork-session"; ls "$HOME/.config/Code - OSS/User/"; mkdir -p
+      .vscode && cat > .vscode/…)
+  ⎿                                          --resume <session-id>, continu
+     es that
+       --fork-session                        When resuming, create a new se
+     … +20 lines (ctrl+o to expand)
+  ⎿  Created .vscode/tasks.json (+15 -0)
+       1 +{                                                              
+       2 +  "version": "2.0.0",                                          
+       3 +  "tasks": [                                                   
+       4 +    {                                                          
+       5 +      "label": "Открыть этот чат в терминале",                 
+       6 +      "type": "process",                                       
+       7 +      "command": "/home/taburetka/.local/bin/claude",          
+       8 +      "args": ["--resume", "e457b801-e82a-49b6-bf8c-58485f92faf
+         +4", "--fork-session"],                                         
+       9 +      "options": { "cwd": "${workspaceFolder}" },              
+      10 +      "presentation": { "reveal": "always", "focus": true, "pan
+         +el": "dedicated" },                                            
+      11 +      "group": { "kind": "build", "isDefault": true },         
+      12 +      "problemMatcher": []                                     
+      13 +    }                                                          
+      14 +  ]                                                            
+      15 +}                                                              
+
+● Готово: нажми Ctrl+Shift+B в редакторе, и внизу в терминале откроется этот
+  чат. Дальше нужно самому набрать:
+
+  /export
+
+  и выбрать сохранение в файл. Этот шаг я нарочно оставил тебе: саму выгрузку
+  остановила проверка безопасности, поэтому автоматической я её не делаю.
+
+  - Команду /export я сам не запускал, задачу по нажатию тоже: проверил только,
+    что программа на месте и сочетание клавиш у тебя не переназначено.
+  - Если нажатие ничего не делает, проверь, что в редакторе открыта именно папка
+    domiki-backend.
+  - В терминале откроется копия чата, этот не изменится.
+  - Сохраняй файл вне папки проекта, например в «Загрузки», иначе он попадёт в
+    git. Перед отправкой кому-то проверь, нет ли в нём ключей и личных данных.
+
+  Настройка лежит в .vscode/tasks.json. В git она не попадёт: я добавил папку
+  .vscode в список исключений на твоём компьютере. Не понадобится, просто удали
+  этот файл.
+
+❯ <ide_opened_file>The user opened the file                                     
+  /home/taburetka/domiki-backend/.vscode/tasks.json in the IDE. This may or may 
+  not be related to the current task.</ide_opened_file>                         
+  ⎿  [Image #2]
+
+● Ты набрал /export в обычном терминале, а эта команда работает только внутри
+  Claude. Сначала его нужно открыть. Вставь в этот же терминал:
+
+  claude --resume e457b801-e82a-49b6-bf8c-58485f92faf4 --fork-session
+
+  Подожди, пока появится этот чат и поле ввода Claude, и уже там набери:
+
+  /export
+
+  Потом выбери сохранение в файл.
+
+  То же самое делает Ctrl+Shift+B, но перед нажатием щёлкни мышкой в редактор, а
+  не в терминал: иначе нажатие может уйти в терминал.
+
+  Чат длинный, и его начало уже сжималось в пересказ. Поэтому в файл может
+  попасть не вся переписка, а только часть после сжатия. Я это не проверял,
+  посмотри на начало файла.
+
+● Session model claude-opus-5-6 could not be restored (not a model this 
+  version of Claude Code recognizes) — using the default model instead.

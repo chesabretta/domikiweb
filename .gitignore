@@ -1,0 +1,19 @@
+# Ключи и настройки окружения — никогда в git
+.dev.vars
+.env
+.env.*
+!.env.example
+
+# Локальная база, фото и состояние Netlify
+.netlify/
+.test-state/
+
+# Зависимости и сборка
+node_modules/
+dist/
+.cache/
+
+# Служебное
+.DS_Store
+*.log
+.vscode/
