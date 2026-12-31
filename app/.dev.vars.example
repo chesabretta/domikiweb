@@ -1,0 +1,11 @@
+# Скопировано в .dev.vars. Файл .dev.vars никому не отправлять и в git не класть.
+DEV=1
+# Тестовые ключи Stripe: dashboard.stripe.com, режим Test, раздел Developers, API keys
+STRIPE_SECRET_KEY=
+STRIPE_PUBLISHABLE_KEY=
+# Его напечатает команда npm run stripe
+STRIPE_WEBHOOK_SECRET=
+# Необязательно: ключ resend.com. Без него письма видно в кабинете, но они не уходят
+RESEND_API_KEY=
+# На тестах все письма идут сюда. Без своего домена Resend шлёт только на почту вашего аккаунта Resend
+MAIL_TEST_TO=

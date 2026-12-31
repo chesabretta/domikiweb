@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boofzheim</title>
+<!--
+  Страница гостя: все блоки по договору 1.1 и три окна поверх страницы по 1.2.
+  Оформления здесь нет, его сделает дизайн. Разметку и стили можно менять как угодно,
+  логику можно взять отсюда целиком: она работает через /lib/api.js и /lib/words.js.
+  Ни одного слова прямо в странице: всё из словаря, иначе npm test не пройдёт.
+-->
+<style>
+:root{--ink:#241f19;--paper:#fffdf9;--sand:#f1e8da;--line:#d9cfbf;--main:#1d5a3b;--bad:#a4301a}
+*{box-sizing:border-box}
+body{font:18px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;color:var(--ink);background:var(--paper)}
+main,header>div,footer>div{max-width:720px;margin:0 auto;padding:0 16px}
+h1{font-size:24px;margin:0}h2{font-size:22px;margin:32px 0 12px}h3{font-size:19px;margin:0 0 6px}
+p{margin:8px 0}ul{padding-left:20px}[hidden]{display:none!important}
+a{color:var(--main)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:10px 16px;border:2px solid var(--main);border-radius:10px;background:#fff;color:var(--main);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.main{background:var(--main);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.link{border:0;background:none;color:var(--main);text-decoration:underline;padding:8px 0;font:inherit;cursor:pointer}
+/* шапка держится на экране: кнопки доступны в любой момент */
+header{position:sticky;top:0;z-index:3;background:var(--paper);border-bottom:1px solid var(--line);padding:10px 0}
+header .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#cta{display:flex;gap:8px;flex:1 1 100%}#cta .btn{flex:1}
+#langs{display:flex;gap:4px}#langs a{padding:6px 8px;text-decoration:none;border:1px solid var(--line);border-radius:8px}
+#langs a[aria-current="true"]{background:var(--sand);font-weight:700}
+.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:9}
+/* домики */
+.card{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0;background:#fff}
+.card img{width:100%;height:220px;object-fit:cover;display:block;background:var(--sand)}
+.card .in{padding:14px 16px}
+.facts{margin:8px 0;color:#4a4237}
+.tags{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:10px 0}
+.tags li{background:var(--sand);border-radius:999px;padding:4px 12px;font-size:16px}
+.price{font-weight:700;font-size:20px;margin:10px 0}
+.card .bar{display:flex;gap:8px;flex-wrap:wrap}
+/* календарь */
+.houses-switch{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.houses-switch button{min-height:44px;padding:8px 14px;border:2px solid var(--line);border-radius:10px;background:#fff;font:inherit;cursor:pointer}
+.houses-switch button[aria-pressed="true"]{border-color:var(--main);background:var(--sand);font-weight:700}
+.cal{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+.cal .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cal .bar b{font-size:19px}
+.cal .bar button{min-width:48px;min-height:48px;font-size:22px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.week,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.week span{text-align:center;font-size:15px;color:#6b6155;padding:4px 0}
+.days button{min-height:46px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;cursor:pointer}
+.days button:disabled{background:var(--sand);color:#8a8276;text-decoration:line-through;cursor:default}
+.days button.on{background:var(--main);color:#fff;border-color:var(--main);font-weight:700}
+.days button.edge{background:var(--main);color:#fff;border-color:var(--main)}
+.note{color:#6b6155;font-size:16px}
+/* отзывы */
+.ribbon{display:flex;gap:14px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.ribbon>*{flex:none;scroll-snap-align:start}
+.ribbon blockquote{margin:0;width:min(82vw,360px);background:var(--sand);border-radius:12px;padding:16px}
+.ribbon blockquote footer{font-weight:600;margin-top:8px}
+.ribbon .pic{height:220px;border:0;padding:0;background:none;cursor:pointer}
+.ribbon .pic img{height:220px;width:auto;max-width:78vw;border-radius:10px;display:block}
+/* условия, дорога, контакты */
+dl{margin:0}dl>div{padding:10px 0;border-top:1px solid var(--line)}
+dt{font-weight:700}dd{margin:0;white-space:pre-line}
+footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 0 40px;background:var(--sand)}
+footer ul{list-style:none;padding:0;margin:0}footer li{padding:4px 0}
+.small{font-size:15px;color:#6b6155;margin-top:14px}
+/* окна поверх страницы */
+dialog{width:100%;max-width:680px;height:100dvh;max-height:100dvh;margin:0 auto;border:0;padding:0;color:inherit;background:var(--paper);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#241f19b3}
+.top,.foot{position:sticky;z-index:2;background:var(--paper);display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px}
+.top{top:0;border-bottom:1px solid var(--line)}
+.foot{bottom:0;border-top:1px solid var(--line);flex-wrap:wrap}
+.foot .btn{flex:1 1 200px}.foot>:empty{display:none}
+.top h2{margin:0;font-size:21px}
+.in{padding:16px}
+.box{border:2px solid var(--main);border-radius:10px;padding:14px 16px;margin:16px 0}
+label{display:block;margin:12px 0;font-weight:600}
+input,select,textarea{display:block;width:100%;font:inherit;min-height:48px;padding:10px;margin-top:4px;border:1px solid #8a8276;border-radius:8px;font-weight:400}
+textarea{min-height:90px}
+.hint{font-weight:400;font-size:15px;color:#6b6155}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+table{width:100%;border-collapse:collapse}td{padding:4px 0;vertical-align:top}td:last-child{text-align:right;white-space:nowrap}
+tr.sum td{border-top:1px solid var(--line);font-weight:700;font-size:20px;padding-top:8px}
+.bad{color:var(--bad);font-weight:600}
+#sum b{font-size:20px}#sum small{display:block;font-size:15px;font-weight:400}
+/* галерея */
+#photos{max-width:none;background:#14110d;color:#fff}
+#photos .top{background:none;border:0;position:absolute;inset:0 0 auto;z-index:2}
+#photos .top button{background:#14110dcc;border-color:#fff;color:#fff}
+#strip{display:flex;height:100dvh;overflow-x:auto;scroll-snap-type:x mandatory}
+#strip figure{flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;display:grid;grid-template-rows:1fr auto;padding:70px 0 86px}
+#strip img{width:100%;height:100%;min-height:0;object-fit:contain}
+#strip figcaption{text-align:center;padding:8px 16px 0}
+#photos .foot{background:none;border:0;position:absolute;inset:auto 0 0}
+#photos .foot button{width:64px;font-size:26px;background:#14110dcc;border-color:#fff;color:#fff}
+@media(min-width:760px){
+  header .row{flex-wrap:nowrap}#cta{flex:0 1 auto}
+  dialog:not(#photos){height:auto;margin:3dvh auto;max-height:94dvh;border-radius:14px}
+  .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+  .card img{height:100%;min-height:240px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#houses" data-w="to_content"></a>
+
+<header>
+  <div class="row">
+    <div style="flex:1">
+      <h1 id="title"></h1>
+      <p id="phrase" class="note"></p>
+    </div>
+    <nav id="langs" aria-label="language"></nav>
+    <div id="cta"></div>
+  </div>
+</header>
+
+<main>
+  <section id="houses" hidden>
+    <h2 data-w="houses"></h2>
+    <div id="houseList"></div>
+  </section>
+
+  <section id="dates" hidden>
+    <h2 data-w="dates"></h2>
+    <div class="houses-switch" id="pickHouse" role="group"></div>
+    <div class="cal">
+      <div class="bar">
+        <button type="button" data-do="month" data-v="-1" data-label="prev_month">‹</button>
+        <b id="calMonth"></b>
+        <button type="button" data-do="month" data-v="1" data-label="next_month">›</button>
+      </div>
+      <div class="week" id="calWeek" aria-hidden="true"></div>
+      <div class="days" id="calDays"></div>
+      <p class="note" data-w="legend"></p>
+      <p class="note" id="calMin"></p>
+    </div>
+  </section>
+
+  <section id="reviews" hidden>
+    <h2 data-w="reviews"></h2>
+    <div class="ribbon" id="reviewList"></div>
+  </section>
+
+  <section id="terms" hidden>
+    <h2 data-w="terms"></h2>
+    <dl id="termsList"></dl>
+    <h3 id="rulesTitle" data-w="house_rules" hidden></h3>
+    <dl id="rulesList"></dl>
+    <h3 id="campTitle" data-w="camp_rules" hidden></h3>
+    <p id="campNote" class="note" data-w="camp_note" hidden></p>
+    <dl id="campList"></dl>
+  </section>
+
+  <section id="way" hidden>
+    <h2 data-w="way"></h2>
+    <dl id="wayList"></dl>
+    <div id="placePhotos" class="ribbon"></div>
+  </section>
+</main>
+
+<footer id="contacts" hidden>
+  <div>
+    <h2 data-w="contacts"></h2>
+    <ul id="contactList"></ul>
+    <p id="hours"></p>
+    <ul id="legalList"></ul>
+    <p class="small" id="madeBy"></p>
+  </div>
+</footer>
+
+<!-- ────────── окно 1: домик ────────── -->
+<dialog id="house">
+  <div class="top"><h2 id="hName"></h2><button type="button" class="link" data-do="close" data-w="close"></button></div>
+  <div class="in" id="hBody"></div>
+  <div class="foot"><button type="button" class="btn main" data-do="book" data-w="book"></button></div>
+</dialog>
+
+<!-- ────────── окно 2: форма брони ────────── -->
+<dialog id="form">
+  <form method="dialog" id="bookForm">
+    <div class="top"><h2 data-w="form"></h2><button type="button" class="link" data-do="close" data-w="close"></button></div>
+    <div class="in">
+      <p id="done" class="box" role="status" hidden></p>
+
+      <div data-step="ask">
+        <label><span data-w="house"></span>
+          <select id="fHouse"></select>
+        </label>
+
+        <div class="cal">
+          <div class="bar">
+            <button type="button" data-do="fmonth" data-v="-1" data-label="prev_month">‹</button>
+            <b id="fMonth"></b>
+            <button type="button" data-do="fmonth" data-v="1" data-label="next_month">›</button>
+          </div>
+          <div class="week" id="fWeek" aria-hidden="true"></div>
+          <div class="days" id="fDays"></div>
+          <p class="note" id="fPicked" aria-live="polite"></p>
+        </div>
+
+        <div class="box" id="calc" aria-live="polite"></div>
+
+        <!-- лист ожидания: прямо в форме, если выбранные даты заняты -->
+        <div class="box" id="wait" hidden>
+          <h3 data-w="wait_title"></h3>
+          <p data-w="wait_text"></p>
+          <label><span data-w="wait_contact"></span><input id="wContact" autocomplete="email"></label>
+          <button type="button" class="btn" data-do="wait" data-w="wait_join"></button>
+        </div>
+
+        <div id="guest">
+          <label><span data-w="name"></span><input id="fName" autocomplete="name" required></label>
+          <label><span data-w="phone"></span><input id="fPhone" type="tel" autocomplete="tel" required></label>
+          <label><span data-w="email"></span><input id="fEmail" type="email" autocomplete="email" required><span class="hint" data-w="email_why"></span></label>
+          <label><span data-w="address"></span><input id="fAddress" autocomplete="street-address" required><span class="hint" data-w="address_why"></span></label>
+          <div class="pair">
+            <label><span data-w="adults"></span><input id="fAdults" type="number" min="1" max="20" value="2" inputmode="numeric"></label>
+            <label><span id="fChildrenLabel"></span><input id="fChildren" type="number" min="0" max="20" value="0" inputmode="numeric"></label>
+          </div>
+          <label><span data-w="comment"></span><textarea id="fComment"></textarea></label>
+          <input id="fWebsite" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+          <p id="cond" class="note"></p>
+          <p id="noCard" class="note bad" data-w="no_card" hidden></p>
+          <p id="testMode" class="note" data-w="test_mode" hidden></p>
+          <p id="help"></p>
+        </div>
+      </div>
+
+      <div data-step="pay" hidden>
+        <p><b id="payText"></b></p>
+        <div id="card"></div>
+        <p id="payErr" class="bad" role="alert"></p>
+      </div>
+    </div>
+    <div class="foot">
+      <p id="askErr" class="bad" role="alert" style="flex:1 1 100%"></p>
+      <span id="sum"></span>
+      <button class="btn main" id="go"></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ────────── окно 3: галерея ────────── -->
+<dialog id="photos">
+  <div class="top"><span></span><button type="button" class="link" style="color:#fff" data-do="close" data-w="close"></button></div>
+  <div id="strip"></div>
+  <div class="foot"><button type="button" data-do="slide" data-v="-1" data-label="prev_photo">‹</button><span id="count"></span><button type="button" data-do="slide" data-v="1" data-label="next_photo">›</button></div>
+</dialog>
+
+<script type="module">
+import * as api from '/lib/api.js';
+import { words, formats, errorText, LANGS } from '/lib/words.js';
+
+const lang = document.documentElement.lang;
+const w = words(lang), f = formats(lang);
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const add = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const text = (el, v) => { if (el) el.textContent = v ?? ''; };
+
+let site, cal, S = { house: null, month: null, from: null, to: null, fHouse: null, fMonth: null, q: null, booking: null, card: null, turn: 0, paying: false };
+
+/* ---------- надписи из словаря ---------- */
+// Подписи берутся из словаря. data-w ставится на элемент, внутри которого больше ничего нет,
+// иначе надпись затрёт вложенное поле: у label для этого есть отдельный span.
+function labels(root = document) {
+  for (const el of $$('[data-w]', root)) el.textContent = w(el.dataset.w);
+  for (const el of $$('[data-label]', root)) el.setAttribute('aria-label', w(el.dataset.label));
+}
+
+/* ---------- общие кусочки ---------- */
+const tagName = (code) => w('tag_' + code) || code; // нет такой метки в словаре — это своя метка хозяйки
+const link = (href, label, extra = '') => `<a href="${esc(href)}" ${extra}>${esc(label)}</a>`;
+const OUT = 'target="_blank" rel="noopener"';
+
+function houseFacts(h) {
+  const parts = [w('beds', { n: h.beds })];
+  if (h.area_m2) parts.push(w('area', { n: h.area_m2 }));
+  return parts.join(' · ');
+}
+
+/* ---------- блок «Домики» ---------- */
+function drawHouses() {
+  $('#houseList').innerHTML = site.houses.map((h) => `
+    <article class="card">
+      ${h.photos[0] ? `<img src="${esc(h.photos[0].url)}" alt="${esc(h.photos[0].alt || h.name)}" loading="lazy">` : '<img alt="" loading="lazy">'}
+      <div class="in">
+        <h3>${esc(h.name)}</h3>
+        <p>${esc(h.short)}</p>
+        <p class="facts">${esc(houseFacts(h))}</p>
+        ${h.tags.length ? `<ul class="tags">${h.tags.map((t) => `<li>${esc(tagName(t))}</li>`).join('')}</ul>` : ''}
+        ${h.price_from ? `<p class="price">${esc(w('from_price', { price: f.money(h.price_from) }))}</p>` : ''}
+        <div class="bar">
+          <button type="button" class="btn" data-do="more" data-v="${h.id}">${esc(w('more'))}</button>
+          <button type="button" class="btn main" data-do="book" data-v="${h.id}">${esc(w('book'))}</button>
+        </div>
+      </div>
+    </article>`).join('');
+}
+
+/* ---------- календарь занятости ---------- */
+const busy = (houseId, d) => (cal.taken[houseId] || []).includes(d);
+
+function monthGrid(month, { houseId, pick = false }) {
+  const first = month + '-01';
+  const pad = (new Date(first + 'T00:00:00Z').getUTCDay() + 6) % 7;
+  let html = '<span></span>'.repeat(pad);
+  for (let d = first; d.startsWith(month); d = add(d, 1)) {
+    const leaving = pick && S.from && !S.to && d > S.from && !busy(houseId, add(d, -1)); // день выезда может совпасть с чужим заездом
+    const off = d < cal.opens || (d > cal.ends && !leaving) || (busy(houseId, d) && !leaving);
+    const inRange = pick && S.from && d >= S.from && d <= (S.to || S.from);
+    html += `<button type="button" data-day="${d}" ${off ? 'disabled' : ''} ${inRange ? 'class="on"' : ''}>${+d.slice(8)}</button>`;
+  }
+  return html;
+}
+
+function drawCalendar() {
+  if (!cal.ends) return;
+  text($('#calMonth'), f.month(S.month));
+  $('#calDays').innerHTML = monthGrid(S.month, { houseId: S.house });
+  $$('#pickHouse button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.v === S.house)));
+  const h = site.houses.find((x) => x.id === S.house);
+  const min = Math.max(1, ...(h?.seasons || []).map((s) => s.min_nights));
+  text($('#calMin'), min > 1 ? w('min_nights', { n: min }) : '');
+  $('[data-do="month"][data-v="-1"]').disabled = S.month <= cal.opens.slice(0, 7);
+  $('[data-do="month"][data-v="1"]').disabled = S.month >= cal.ends.slice(0, 7);
+}
+
+/* ---------- отзывы, условия, дорога, контакты ---------- */
+const rows = (pairs) => pairs.filter(([, v]) => v).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+
+function drawRest() {
+  const t = site.texts;
+  const shots = (list, key) => list.map((p, i) => `<button type="button" class="pic" data-do="photos" data-v="${key}" data-i="${i}"><img src="${esc(p.url)}" alt="${esc(p.alt)}" loading="lazy"></button>`).join('');
+
+  $('#reviewList').innerHTML = site.reviews.map((r) => `<blockquote><p>${esc(r.body)}</p><footer>${esc(r.author)}</footer></blockquote>`).join('') + shots(site.review_shots, 'review');
+
+  $('#termsList').innerHTML = rows([
+    [w('total'), t['terms.pay']],
+    [w('free_cancel', { date: '' }).replace(/\s*[.:]?\s*$/, ''), t['terms.cancel']],
+    [`${w('form')}: ${t['terms.checkin']} / ${t['terms.checkout']}`, ''],
+    [w('tag_dog'), t['terms.pets']],
+    [w('line_tax'), t['terms.tax']],
+  ]) + rows([[w('terms'), [t['terms.smoking'], t['terms.children']].filter(Boolean).join('\n')]]);
+
+  $('#rulesList').innerHTML = rows([
+    [w('tag_kitchen'), t['rules.kitchen']], [w('line_cleaning'), t['rules.trash']],
+    [w('terms'), t['rules.smoking']], [w('tag_parking'), t['rules.parking']], [w('inside'), t['rules.linen']],
+  ]);
+  $('#campList').innerHTML = rows([
+    [w('camp_rules'), t['camp.gate']], [w('answer_hours'), t['camp.quiet']],
+    [w('tag_water'), t['camp.pool']], [w('guests'), t['camp.visitors']],
+  ]);
+  $('#wayList').innerHTML = rows([
+    [w('way'), t['way.address']], [w('call'), t['way.car']], [w('to_content'), t['way.train']], [w('more'), t['way.near']],
+  ]);
+  $('#placePhotos').innerHTML = shots(site.photos, 'place');
+
+  const c = site.contact;
+  const href = { call: c.phone ? `tel:${c.phone.replace(/[^+\d]/g, '')}` : '', whatsapp: c.whatsapp ? `https://wa.me/${c.whatsapp.replace(/\D/g, '')}` : '' };
+  $('#contactList').innerHTML = [
+    href.whatsapp && `<li>${link(href.whatsapp, w('whatsapp'), `data-track="whatsapp" ${OUT}`)}</li>`,
+    href.call && `<li>${link(href.call, c.phone, 'data-track="call"')}</li>`,
+    c.email && `<li>${link('mailto:' + c.email, c.email)}</li>`,
+    c.instagram && `<li>${link(c.instagram, 'Instagram', OUT)}</li>`,
+    c.facebook && `<li>${link(c.facebook, 'Facebook', OUT)}</li>`,
+  ].filter(Boolean).join('');
+  text($('#hours'), site.texts['contact.hours'] ? `${w('answer_hours')}: ${site.texts['contact.hours']}` : '');
+  $('#legalList').innerHTML = site.legal.map((d) => `<li>${link(d.url, d.title)}</li>`).join('');
+  $('#madeBy').innerHTML = c.site_author ? w('made_by', { who: link(`https://${c.site_author}`, c.site_author, OUT) }) : '';
+
+  // кнопки шапки
+  $('#cta').innerHTML = [
+    href.whatsapp && `<a class="btn" href="${esc(href.whatsapp)}" data-track="whatsapp" ${OUT}>${esc(w('whatsapp'))}</a>`,
+    href.call && `<a class="btn" href="${esc(href.call)}" data-track="call">${esc(w('call'))}</a>`,
+    `<button type="button" class="btn main" data-do="book">${esc(w('book'))}</button>`,
+  ].filter(Boolean).join('');
+  // та же пара кнопок внутри формы: кто хочет позвонить, пусть звонит
+  $('#help').innerHTML = [href.call && link(href.call, `${w('call')}: ${c.phone}`, 'data-track="call"'), href.whatsapp && link(href.whatsapp, w('whatsapp'), `data-track="whatsapp" ${OUT}`)].filter(Boolean).join(' · ');
+
+  // пустые блоки не показываем вовсе
+  $('#reviews').hidden = !$('#reviewList').innerHTML;
+  $('#terms').hidden = !$('#termsList').innerHTML && !$('#rulesList').innerHTML && !$('#campList').innerHTML;
+  $('#rulesTitle').hidden = !$('#rulesList').innerHTML;
+  $('#campTitle').hidden = $('#campNote').hidden = !$('#campList').innerHTML;
+  $('#way').hidden = !$('#wayList').innerHTML && !$('#placePhotos').innerHTML;
+  $('#contacts').hidden = false;
+}
+
+/* ---------- окно «Домик» ---------- */
+function openHouse(id) {
+  const h = site.houses.find((x) => x.id === id);
+  if (!h) return;
+  S.house = id;
+  text($('#hName'), h.name);
+  const block = (title, body) => (body ? `<h3>${esc(title)}</h3><p>${esc(body)}</p>` : '');
+  $('#hBody').innerHTML = [
+    h.photos.length ? `<div class="ribbon">${h.photos.map((p, i) => `<button type="button" class="pic" data-do="photos" data-v="house:${h.id}" data-i="${i}"><img src="${esc(p.url)}" alt="${esc(p.alt || h.name)}" loading="lazy"></button>`).join('')}</div>` : '',
+    `<p class="facts">${esc(houseFacts(h))}</p>`,
+    h.tags.length ? `<ul class="tags">${h.tags.map((t) => `<li>${esc(tagName(t))}</li>`).join('')}</ul>` : '',
+    block(w('about_house'), h.description),
+    block(w('sleeping'), h.sleeping),
+    block(w('inside'), h.inside),
+    block(w('outside'), h.outside),
+    h.seasons.length ? `<h3>${esc(w('prices_by_season'))}</h3><ul>${h.seasons.map((s) => `<li>${esc(w('season_line', { from: f.short(s.from), to: f.day(s.to), price: f.money(s.price) }))}${s.min_nights > 1 ? ` · ${esc(w('min_nights', { n: s.min_nights }))}` : ''}</li>`).join('')}</ul>` : '',
+    site.texts['terms.pay'] ? `<h3>${esc(w('terms'))}</h3><p>${esc(site.texts['terms.pay'])}</p>` : '',
+    site.texts['terms.cancel'] ? `<p>${esc(site.texts['terms.cancel'])}</p>` : '',
+  ].join('');
+  $('#house').showModal();
+}
+
+/* ---------- галерея ---------- */
+const photoSet = (key) => {
+  if (key === 'place') return site.photos;
+  if (key === 'review') return site.review_shots;
+  const id = +String(key).split(':')[1];
+  return site.houses.find((h) => h.id === id)?.photos || [];
+};
+function openPhotos(key, i) {
+  const list = photoSet(key);
+  $('#strip').innerHTML = list.map((p) => `<figure><img src="${esc(p.url)}" alt="${esc(p.alt)}"><figcaption>${esc(p.alt)}</figcaption></figure>`).join('');
+  $('#photos').showModal();
+  slideTo(+i || 0);
+}
+const slides = () => $$('#strip figure');
+const slideNow = () => Math.round($('#strip').scrollLeft / ($('#strip').clientWidth || 1));
+function slideTo(i) {
+  const n = slides().length;
+  const k = Math.max(0, Math.min(n - 1, i));
+  $('#strip').scrollTo({ left: k * $('#strip').clientWidth, behavior: 'instant' });
+  text($('#count'), w('counter', { i: k + 1, n }));
+}
+
+/* ---------- форма брони ---------- */
+function openForm(houseId) {
+  if (houseId) S.fHouse = houseId;
+  S.fHouse ||= site.houses[0]?.id;
+  $('#fHouse').value = S.fHouse;
+  S.fMonth ||= (cal.opens || '').slice(0, 7);
+  step('ask');
+  drawForm();
+  if (!$('#form').open) $('#form').showModal();
+  api.track('book_open', lang);
+}
+
+function step(name) {
+  for (const el of $$('[data-step]')) el.hidden = el.dataset.step !== name;
+  text($('#go'), w(name === 'pay' ? 'pay_card' : 'send'));
+  $('#go').disabled = name === 'ask' ? !(S.q && S.q.ok && S.q.free) : false;
+}
+
+function drawForm() {
+  if (!cal.ends) return;
+  text($('#fMonth'), f.month(S.fMonth));
+  $('#fDays').innerHTML = monthGrid(S.fMonth, { houseId: S.fHouse, pick: true });
+  text($('#fPicked'), !S.from ? w('pick_from') : !S.to ? w('pick_to', { from: f.day(S.from) }) : w('picked', { from: f.day(S.from), to: f.day(S.to) }));
+  $('[data-do="fmonth"][data-v="-1"]').disabled = S.fMonth <= cal.opens.slice(0, 7);
+  $('[data-do="fmonth"][data-v="1"]').disabled = S.fMonth >= cal.ends.slice(0, 7);
+  recalc();
+}
+
+async function recalc() {
+  say('#askErr');
+  S.q = null;
+  $('#go').disabled = true;
+  text($('#sum'), '');
+  if (!S.to) { $('#calc').textContent = w('choose_dates'); $('#wait').hidden = true; return; }
+  const mine = ++S.turn;
+  try {
+    const q = await api.quote({ house_id: S.fHouse, from: S.from, to: S.to, adults: +$('#fAdults').value || 1, children: +$('#fChildren').value || 0 });
+    if (mine !== S.turn) return; // пока считали, гость выбрал другое
+    S.q = q;
+    const line = (l) => `<tr><td>${esc(w('line_' + l.code))}${l.code === 'night' ? ` · ${esc(w('nights', { n: l.qty }))} × ${esc(f.money(l.unit))}` : l.qty > 1 ? ` · ${l.qty} × ${esc(f.money(l.unit))}` : ''}</td><td>${esc(f.money(l.amount))}</td></tr>`;
+    let html = q.lines.length ? `<table>${q.lines.map(line).join('')}<tr class="sum"><td>${esc(w('total'))}</td><td>${esc(f.money(q.total))}</td></tr></table>` : '';
+    if (q.on_arrival.length) html += `<p class="note">${esc(w('on_arrival'))}: ${q.on_arrival.map((l) => `${esc(w('line_' + l.code))} ${esc(f.money(l.amount))}`).join(', ')}</p>`;
+    if (q.lines.length) {
+      html += q.full_payment
+        ? `<p><b>${esc(w('pay_now'))}: ${esc(f.money(q.first))}</b><br><span class="note">${esc(w('pay_full', { n: site.booking.full_days }))}</span></p>`
+        : `<p><b>${esc(w('pay_now'))}: ${esc(f.money(q.first))}</b><br><span class="note">${esc(w('pay_later', { date: f.day(q.second_due) }))}</span></p>`;
+    }
+    if (q.problem) html += `<p class="bad">${esc(errorText(w, { code: q.problem }))}${q.problem === 'min_nights' ? ` ${esc(w('min_nights', { n: q.min_nights }))}` : ''}</p>`;
+    if (!q.free) {
+      html += `<p class="bad">${esc(w('busy_dates'))}</p>`;
+      html += q.alternatives.map((a) => {
+        const h = site.houses.find((x) => x.id === a.house_id);
+        return `<p><button type="button" class="link" data-do="other" data-v="${a.house_id}">${esc(w('free_other', { house: h ? h.name : '', price: f.money(a.total) }))}</button></p>`;
+      }).join('');
+    }
+    $('#calc').innerHTML = html;
+    $('#wait').hidden = q.free;
+    $('#go').disabled = !q.ok || !q.free;
+    text($('#sum'), q.ok && q.free ? `${w('pay_now')}: ${f.money(q.first)}` : '');
+    // строка условий со ссылкой на полный текст: до какого дня отмена бесплатная
+    const cgv = site.legal.find((d) => d.url.includes('cgv'));
+    $('#cond').innerHTML = [
+      q.free_cancel_until ? esc(w('free_cancel', { date: f.day(q.free_cancel_until) })) : '',
+      site.texts['terms.cancel'] ? esc(site.texts['terms.cancel']) : '',
+      cgv ? link(cgv.url, w('read_terms'), OUT) : '',
+    ].filter(Boolean).join(' ');
+  } catch (e) {
+    if (mine === S.turn) { $('#calc').textContent = ''; say('#askErr', e); }
+  }
+}
+
+const say = (sel, e) => text($(sel), e ? errorText(w, e) : '');
+
+async function submit() {
+  if (S.paying) return;
+  say('#askErr');
+  $('#go').disabled = true;
+  try {
+    S.booking = await api.book({
+      house_id: S.fHouse, from: S.from, to: S.to, adults: +$('#fAdults').value || 1, children: +$('#fChildren').value || 0,
+      expected_total: S.q.total, lang, name: $('#fName').value, phone: $('#fPhone').value, email: $('#fEmail').value,
+      address: $('#fAddress').value, comment: $('#fComment').value, website: $('#fWebsite').value,
+    });
+    if (S.booking.mode === 'request') return finished({ status: 'request' });
+    text($('#payText'), `${w('pay_now')}: ${f.money(S.booking.first)}`);
+    say('#payErr');
+    step('pay');
+    S.card = await api.openCard($('#card'), S.booking, { lang, appearance: { variables: { fontSizeBase: '17px', colorPrimary: '#1d5a3b' } } });
+    if (!$('#form').open) await unpay(); // окно закрыли, пока грузилась форма карты
+  } catch (e) {
+    step('ask');
+    if (e.quote) await reload();
+    say('#askErr', e);
+  }
+  $('#go').disabled = false;
+}
+
+async function pay() {
+  if (S.paying) return;
+  S.paying = true;
+  $('#go').disabled = true;
+  say('#payErr');
+  try { finished(await S.card.pay()); }
+  catch (e) { say('#payErr', e); }
+  S.paying = false;
+  $('#go').disabled = false;
+}
+
+async function unpay() {
+  S.card?.close();
+  S.card = null;
+  if (S.booking?.token) { try { await api.release(S.booking.token); } catch {} }
+  S.booking = null;
+  await reload();
+  step('ask');
+}
+
+async function finished(b) {
+  S.card?.close();
+  S.card = null;
+  const key = { confirmed: 'done_confirmed', request: 'done_request', hold: 'done_hold' }[b.status] || 'done_failed';
+  $('#done').hidden = false;
+  text($('#done'), w(key));
+  $('[data-step="ask"]').hidden = true;
+  $('[data-step="pay"]').hidden = true;
+  $('#go').hidden = true;
+  text($('#sum'), '');
+  S.from = S.to = null;
+  S.booking = null;
+  await reload();
+}
+
+async function reload() {
+  cal = await api.calendar();
+  drawCalendar();
+  if ($('#form').open) drawForm();
+}
+
+/* ---------- нажатия ---------- */
+const DO = {
+  book: (v) => openForm(v ? +v : S.house),
+  more: (v) => openHouse(+v),
+  pick: (v) => { S.house = +v; drawCalendar(); },
+  month: (v) => { S.month = add(S.month + '-01', +v > 0 ? 32 : -1).slice(0, 7); drawCalendar(); },
+  fmonth: (v) => { S.fMonth = add(S.fMonth + '-01', +v > 0 ? 32 : -1).slice(0, 7); drawForm(); },
+  other: (v) => { S.fHouse = +v; $('#fHouse').value = v; drawForm(); },
+  photos: (v, b) => openPhotos(v, b.dataset.i),
+  slide: (v) => slideTo(slideNow() + +v),
+  close: (_v, b) => { if (!S.paying) b.closest('dialog').close(); },
+  wait: async () => {
+    say('#askErr');
+    try {
+      await api.waitlist({ house_id: S.fHouse, from: S.from, to: S.to, contact: $('#wContact').value, name: $('#fName').value, lang });
+      $('#wait').innerHTML = `<p>${esc(w('wait_done'))}</p>`;
+    } catch (e) { say('#askErr', e); }
+  },
+};
+
+document.addEventListener('click', (e) => {
+  const track = e.target.closest('[data-track]');
+  if (track) api.track(track.dataset.track, lang);
+  const b = e.target.closest('[data-do]');
+  if (b) { e.preventDefault(); DO[b.dataset.do]?.(b.dataset.v, b); return; }
+  const day = e.target.closest('[data-day]');
+  if (!day || day.disabled) return;
+  const d = day.dataset.day;
+  if (day.closest('#fDays')) {
+    if (!S.from || S.to || d <= S.from) { S.from = d; S.to = null; } else S.to = d;
+    drawForm();
+  } else {
+    // в календаре занятости выбор дат открывает форму с этими числами
+    S.from = d; S.to = null;
+    S.fHouse = S.house;
+    openForm(S.house);
+  }
+});
+
+$('#bookForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if ($('[data-step="pay"]').hidden) submit(); else pay();
+});
+$('#fHouse').addEventListener('change', () => { S.fHouse = +$('#fHouse').value; drawForm(); });
+for (const id of ['#fAdults', '#fChildren']) $(id).addEventListener('change', recalc);
+$('#photos').addEventListener('close', () => { $('#strip').innerHTML = ''; });
+$('#form').addEventListener('close', () => { if (S.booking && !S.paying) unpay(); });
+$('#strip').addEventListener('scroll', () => text($('#count'), w('counter', { i: slideNow() + 1, n: slides().length })), { passive: true });
+
+/* ---------- запуск ---------- */
+try {
+  labels();
+  $('#langs').innerHTML = LANGS.map((l) => `<a href="/${l}/" hreflang="${l}" aria-current="${l === lang}">${l.toUpperCase()}</a>`).join('');
+  $('#calWeek').innerHTML = $('#fWeek').innerHTML = f.weekdays.map((d) => `<span>${esc(d)}</span>`).join('');
+
+  site = await api.site(lang);
+  text($('#title'), site.texts['site.title'] || 'Boofzheim');
+  text($('#phrase'), site.texts['site.phrase']);
+  document.title = site.texts['seo.title'] || site.texts['site.title'] || document.title;
+
+  // возраст ребёнка называем, только когда от него зависят деньги
+  const age = site.booking.child_max_age;
+  text($('#fChildrenLabel'), age ? w('children_age', { n: age }) : w('children'));
+
+  drawRest();
+
+  if (site.houses.length) {
+    drawHouses();
+    $('#houses').hidden = false;
+    $('#fHouse').innerHTML = site.houses.map((h) => `<option value="${h.id}"></option>`).join('');
+    site.houses.forEach((h, i) => { $('#fHouse').options[i].textContent = h.name; });
+    $('#pickHouse').innerHTML = site.houses.map((h) => `<button type="button" data-do="pick" data-v="${h.id}" aria-pressed="false"></button>`).join('');
+    $$('#pickHouse button').forEach((b, i) => { b.textContent = site.houses[i].name; });
+
+    cal = await api.calendar();
+    if (cal.ends) {
+      S.house = site.houses[0].id;
+      S.month = cal.opens.slice(0, 7);
+      $('#dates').hidden = false;
+      drawCalendar();
+    }
+  } else {
+    $('#houses').hidden = false;
+    $('#houseList').innerHTML = `<p>${esc(w('no_houses'))}</p>`;
+  }
+
+  $('#noCard').hidden = site.booking.card;
+  $('#testMode').hidden = !site.booking.test_mode;
+  $('#cond').textContent = '';
+  step('ask');
+
+  api.track('visit', lang);
+  // банк мог увести гостя на свою страницу и вернуть обратно
+  const token = api.pending();
+  if (token) {
+    const b = await api.finish(token);
+    if (b.status !== 'hold') { openForm(b.house_id); finished(b); }
+  }
+} catch (e) {
+  console.error(e);
+  const p = document.createElement('p');
+  p.className = 'bad';
+  p.textContent = errorText(w, e);
+  $('main').prepend(p);
+}
+</script>
+</body>
+</html>

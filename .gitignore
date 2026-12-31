@@ -18,3 +18,10 @@ dist/
 .DS_Store
 *.log
 .vscode/
+
+# Код сайта: зависимости и локальные данные
+app/node_modules/
+app/.wrangler/
+app/.test-state/
+app/.check-state/
+app/.dev.vars

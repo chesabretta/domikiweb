@@ -1,0 +1,143 @@
+// npm run check: сам проходит все денежные сценарии на НАСТОЯЩЕМ Stripe в тестовом режиме, ключами из .dev.vars.
+// Работает на отдельной временной базе: рабочие брони не трогает, писем не шлёт. С боевыми ключами не запускается.
+import { spawn } from 'node:child_process';
+import { createHmac, pbkdf2Sync } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { wrangler } from './wrangler.mjs';
+import { ownerSql } from './owner.mjs';
+import { form } from '../src/stripe.js';
+
+const PORT = 8795, BASE = `http://localhost:${PORT}`, STATE = '.check-state', HOOK = 'whsec_check', PASS = 'check-password';
+const hide = (s) => String(s).replace(/\b(sk|rk|pk|whsec|re)_[A-Za-z0-9_]{6,}/g, '$1_***');
+const quit = (s) => { console.error(s); process.exit(1); };
+
+if (!existsSync('.dev.vars')) quit('Нет файла .dev.vars: сначала npm run setup');
+const vars = Object.fromEntries(readFileSync('.dev.vars', 'utf8').split(/\r?\n/).map((l) => l.match(/^\s*([A-Z_]+)\s*=\s*"?([^"#\s]*)"?/)).filter(Boolean).map((m) => [m[1], m[2]]));
+const KEY = vars.STRIPE_SECRET_KEY || '';
+if (!/^(sk|rk)_test_/.test(KEY)) quit(KEY.includes('_live_') ? 'Стоп: в .dev.vars боевой ключ. Проверка идёт только с sk_test_' : 'В .dev.vars нет ключа sk_test_');
+
+const version = readFileSync(new URL('../src/stripe.js', import.meta.url), 'utf8').match(/VERSION = '([^']+)'/)[1];
+async function stripe(method, path, params = {}) {
+  const res = await fetch(`${vars.STRIPE_API_BASE || 'https://api.stripe.com'}/v1/${path}`, { method, headers: { authorization: `Bearer ${KEY}`, 'stripe-version': version, 'content-type': 'application/x-www-form-urlencoded' }, body: method === 'POST' ? form(params).toString() : undefined });
+  const data = await res.json();
+  if (!res.ok) throw new Error(`Stripe, ${path.replace(/\w+_\w{8,}/g, '...')}: ${data.error?.message}`);
+  return data;
+}
+const db = (sql) => JSON.parse(wrangler(['d1', 'execute', 'domiki-test', '--local', '--persist-to', STATE, '--json', '--command', sql]))[0].results;
+let cookie = '';
+async function api(method, path, body, headers = {}) {
+  const res = await fetch(BASE + path, { method, headers: { origin: BASE, cookie, ...headers }, body: typeof body === 'string' ? body : body && JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (res.headers.get('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0];
+  if (!res.ok) throw new Error(`${path}: ${data.error?.message || res.status}`);
+  return data;
+}
+const A = (m, p, b) => api(m, `/api/admin/${p}`, b);
+// То же, что на боевом сайте присылает Stripe: событие с подписью. Данные сервер всё равно перечитывает у Stripe сам
+function hook(type, id) {
+  const body = JSON.stringify({ type, data: { object: id } }), t = Math.floor(Date.now() / 1000);
+  return api('POST', '/api/stripe/webhook', body, { 'stripe-signature': `t=${t},v1=${createHmac('sha256', HOOK).update(`${t}.${body}`).digest('hex')}` });
+}
+
+let good = 0; const fails = [];
+async function step(name, fn) {
+  try { const r = await fn(); if (r === false) throw new Error('получилось не то, что ожидалось'); good++; console.log(`  ок    ${name}`); return r; }
+  catch (e) { fails.push(name); console.log(`  СБОЙ  ${name}\n        ${hide(e.message)}`); }
+}
+const plus = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const row = async (id) => (await A('GET', `bookings/${id}`)).booking;
+const raw = (id) => db(`SELECT * FROM bookings WHERE id = ${id}`)[0];
+const guest = { name: 'Check Test', phone: '+49 30 000000', email: 'check@example.com', address: 'Teststr. 1, Berlin', lang: 'de', adults: 2, children: 0 };
+
+let site;
+try {
+  console.log('Готовлю временную базу, это около минуты...');
+  rmSync(STATE, { recursive: true, force: true }); mkdirSync(STATE);
+  writeFileSync(`${STATE}/vars`, `DEV=1\nRESEND_API_KEY=\nSTRIPE_WEBHOOK_SECRET=${HOOK}\n`);
+  wrangler(['d1', 'migrations', 'apply', 'domiki-test', '--local', '--persist-to', STATE]);
+  wrangler(['d1', 'execute', 'domiki-test', '--local', '--persist-to', STATE, '--yes', '--file', 'seed/demo.sql']);
+  db(`${ownerSql('check', PASS)} DELETE FROM seasons; INSERT INTO seasons(house_id, date_from, date_to, price_cents, min_nights) SELECT id, '${plus(1)}', '${plus(200)}', 8000, 1 FROM houses;`);
+  const bin = fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url));
+  let log = '';
+  site = spawn(process.execPath, [bin, 'dev', '--port', String(PORT), '--persist-to', STATE, '--env-file', '.dev.vars', '--env-file', `${STATE}/vars`, '--show-interactive-dev-session=false'], { env: { ...process.env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false' } });
+  for (const s of [site.stdout, site.stderr]) s.on('data', (d) => (log += d));
+  for (let i = 0; ; i++) { try { await api('GET', '/api/calendar'); break; } catch { if (i > 120) throw new Error('Сервер не поднялся:\n' + log.slice(-800)); await new Promise((r) => setTimeout(r, 500)); } }
+  await A('POST', 'login', { login: 'check', key: pbkdf2Sync(PASS, 'domiki:check', 600_000, 32, 'sha256').toString('hex') });
+
+  console.log('\nКарта');
+  let b, inv;
+  await step('форма карты открывается на половину суммы', async () => {
+    const r = await api('POST', '/api/bookings', { ...guest, house_id: 1, from: plus(40), to: plus(44) });
+    if (r.mode !== 'card') throw new Error(db("SELECT body FROM emails WHERE kind = 'owner_request'")[0]?.body.match(/карта не сработала \((.*?)\)/)?.[1] || 'карта не включилась');
+    b = db(`SELECT * FROM bookings WHERE token = '${r.token}'`)[0];
+    const pi = await stripe('GET', `payment_intents/${b.stripe_intent}`);
+    return pi.amount === b.first_cents && pi.amount * 2 === b.total_cents;
+  });
+  if (b) {
+    await step('карта 4242: бронь подтвердилась сама', async () => {
+      await stripe('POST', `payment_intents/${b.stripe_intent}/confirm`, { payment_method: 'pm_card_visa', return_url: BASE });
+      return (await api('POST', `/api/bookings/${b.token}/check`)).status === 'confirmed';
+    });
+    await step('один счёт на всю сумму, половина оплачена', async () => {
+      for (let i = 0; i < 20 && !(await row(b.id)).invoice?.number; i++) await new Promise((r) => setTimeout(r, 700));
+      const x = await row(b.id); if (x.invoice_error) throw new Error(x.invoice_error);
+      b = raw(b.id); inv = await stripe('GET', `invoices/${b.stripe_invoice}`);
+      return inv.total === b.total_cents && inv.amount_paid === b.first_cents && inv.amount_remaining === b.second_cents && inv.status === 'open';
+    });
+    await step('доплата картой по счёту: списалась только вторая половина', async () => {
+      const pm = await stripe('POST', 'payment_methods/pm_card_visa/attach', { customer: b.stripe_customer });
+      inv = await stripe('POST', `invoices/${b.stripe_invoice}/pay`, { payment_method: pm.id });
+      return inv.status === 'paid' && inv.amount_paid === b.total_cents;
+    });
+    await step('в кабинете вторая половина отметилась сама', async () => { await hook('invoice.paid', { id: b.stripe_invoice }); return (await row(b.id)).second_method === 'card'; });
+  }
+  await step('отказ банка: брони нет, «назад» открывает даты', async () => {
+    const r = await api('POST', '/api/bookings', { ...guest, house_id: 2, from: plus(40), to: plus(43) }), x = db(`SELECT * FROM bookings WHERE token = '${r.token}'`)[0];
+    const err = await stripe('POST', `payment_intents/${x.stripe_intent}/confirm`, { payment_method: 'pm_card_chargeDeclined', return_url: BASE }).then(() => null, (e) => e);
+    if (!err || (await api('POST', `/api/bookings/${r.token}/check`)).status !== 'hold') return false;
+    await api('POST', `/api/bookings/${r.token}/release`);
+    return (await stripe('GET', `payment_intents/${x.stripe_intent}`)).status === 'canceled' && (await api('POST', '/api/quote', { house_id: 2, from: plus(40), to: plus(43) })).free;
+  });
+
+  console.log('\nПеревод');
+  const manual = async (house_id, from, to, email) => { const r = await A('POST', 'bookings', { ...guest, house_id, from: plus(from), to: plus(to), email, total: 40001 }); const x = (await A('POST', `bookings/${r.booking.id}/confirm`, {})).booking; if (x.invoice_error) throw new Error(x.invoice_error); return raw(x.id); };
+  const paid = async (x, part) => { const r = (await A('POST', `bookings/${x.id}/paid`, { part, method: 'transfer' })).booking; if (r.invoice_error) throw new Error(r.invoice_error); return stripe('GET', `invoices/${x.stripe_invoice}`); };
+  await step('бронь после звонка: счёт выписан', async () => { b = await manual(3, 40, 44, 'check2@example.com'); return Boolean(b.invoice_number && b.invoice_pdf); });
+  const second = b?.invoice_number;
+  await step('первый перевод виден в счёте', async () => (await paid(b, 'first')).amount_paid === b.first_cents);
+  await step('второй перевод: счёт закрыт', async () => (await paid(b, 'second')).status === 'paid');
+  await step('гость без почты: счёт и PDF есть', async () => { const x = await manual(3, 50, 52, ''); return Boolean(x.invoice_number && x.invoice_pdf); });
+
+  console.log('\nОтмена и возврат');
+  await step('отмена без оплаты: счёт аннулирован', async () => { const x = await manual(2, 60, 62, 'check3@example.com'); await A('POST', `bookings/${x.id}/cancel`, {}); return (await stripe('GET', `invoices/${x.stripe_invoice}`)).status === 'void'; });
+  await step('меньше двух недель до заезда: вся сумма одним платежом', async () => {
+    const r = await api('POST', '/api/bookings', { ...guest, house_id: 1, from: plus(6), to: plus(8) }), x = db(`SELECT * FROM bookings WHERE token = '${r.token}'`)[0];
+    await stripe('POST', `payment_intents/${x.stripe_intent}/confirm`, { payment_method: 'pm_card_visa', return_url: BASE }); await api('POST', `/api/bookings/${r.token}/check`);
+    for (let i = 0; i < 20 && !(await row(x.id)).invoice?.number; i++) await new Promise((q) => setTimeout(q, 700));
+    const y = await row(x.id); if (y.invoice_error) throw new Error(y.invoice_error);
+    return x.first_cents === x.total_cents && (await stripe('GET', `invoices/${raw(x.id).stripe_invoice}`)).status === 'paid';
+  });
+  await step('отмена после половины картой: остаток с гостя не требуется', async () => {
+    const r = await api('POST', '/api/bookings', { ...guest, house_id: 2, from: plus(70), to: plus(73) }); b = db(`SELECT * FROM bookings WHERE token = '${r.token}'`)[0];
+    await stripe('POST', `payment_intents/${b.stripe_intent}/confirm`, { payment_method: 'pm_card_visa', return_url: BASE }); await api('POST', `/api/bookings/${r.token}/check`);
+    for (let i = 0; i < 20 && !(await row(b.id)).invoice?.number; i++) await new Promise((q) => setTimeout(q, 700));
+    const c = await A('POST', `bookings/${b.id}/cancel`, {}); if (c.booking.invoice_error) throw new Error(c.booking.invoice_error);
+    const i = await stripe('GET', `invoices/${raw(b.id).stripe_invoice}`);
+    b.refund = c.refund; return i.amount_remaining === 0 && c.refund.card === b.first_cents && !c.booking.second_paid_at;
+  });
+  await step('к возврату посчитана сумма за вычетом комиссии Stripe', async () => { if (b.refund.fee === null) throw new Error('Stripe не отдал комиссию'); return b.refund.fee > 0 && b.refund.card_refund === b.first_cents - b.refund.fee; });
+  await step('возврат на карту отметился в кабинете', async () => {
+    const f = await stripe('POST', 'refunds', { payment_intent: b.stripe_intent });
+    await hook('charge.refunded', { id: f.charge, payment_intent: b.stripe_intent, customer: b.stripe_customer });
+    return (await row(b.id)).refunded === b.first_cents;
+  });
+
+  if (inv?.number && second && inv.number.split('-')[0] !== second.split('-')[0]) console.log('\nВнимание: Stripe нумерует счета отдельно по каждому клиенту. На боевом аккаунте переключить на нумерацию по всему аккаунту (dashboard.stripe.com/settings/billing/invoice).');
+} catch (e) { fails.push('проверка прервалась'); console.error(hide(e.message)); }
+finally {
+  if (site) { const end = new Promise((r) => site.on('exit', r)); site.kill('SIGINT'); await Promise.race([end, new Promise((r) => setTimeout(r, 5000))]); }
+  try { rmSync(STATE, { recursive: true, force: true }); } catch {}
+}
+console.log(fails.length ? `\nРаботает ${good}, сбоев ${fails.length}. Ключей в этом выводе нет, его можно пересылать.` : `\nВсё работает: ${good} из ${good}. Деньги тестовые, рабочие брони не тронуты.`);
+process.exit(fails.length ? 1 : 0);

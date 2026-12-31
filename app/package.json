@@ -1,0 +1,17 @@
+{
+  "name": "domiki-backend",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "owner": "node scripts/owner.mjs",
+    "dev": "node scripts/dev.mjs",
+    "test": "node test/run.mjs",
+    "check": "node scripts/check.mjs",
+    "mail": "node scripts/mail.mjs",
+    "stripe": "npx @stripe/cli listen --events payment_intent.succeeded,invoice.paid,charge.refunded --forward-to localhost:8787/api/stripe/webhook",
+    "deploy": "wrangler deploy --env production"
+  },
+  "devDependencies": { "wrangler": "^4.177.0" }
+}
