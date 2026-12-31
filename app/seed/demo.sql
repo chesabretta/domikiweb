@@ -50,3 +50,5 @@ INSERT INTO texts(key, lang, value) VALUES
   ('house.3.name', 'ru', 'Домик 3'),
   ('house.3.name', 'uk', 'Будиночок 3'),
   ('house.3.name', 'fr', 'Chalet 3');
+-- Домики заведены с нашими номерами, поэтому счётчик двигаем следом: следующий домик получит номер 4
+SELECT setval(pg_get_serial_sequence('houses', 'id'), (SELECT MAX(id) FROM houses));

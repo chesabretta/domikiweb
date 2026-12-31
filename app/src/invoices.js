@@ -149,7 +149,7 @@ export async function syncInvoice(env, id) {
   try {
     await run(env, b, ctx);
     // Если за это время бронь изменилась (отметили оплату, отменили), остаётся needs_sync = 1 и пройдём ещё раз
-    await env.DB.prepare(`UPDATE bookings SET needs_sync = CASE WHEN status = ? AND first_paid_at IS ? AND second_paid_at IS ? THEN 0 ELSE 1 END,
+    await env.DB.prepare(`UPDATE bookings SET needs_sync = CASE WHEN status = ? AND first_paid_at IS NOT DISTINCT FROM ?::bigint AND second_paid_at IS NOT DISTINCT FROM ?::bigint THEN 0 ELSE 1 END,
       sync_after = 0, sync_attempts = 0, sync_error = NULL WHERE id = ?`).bind(b.status, b.first_paid_at, b.second_paid_at, id).run();
     return true;
   } catch (e) {

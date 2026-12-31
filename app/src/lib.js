@@ -1,4 +1,5 @@
 // Мелкие помощники: ответы, ошибки, даты, проверки ввода.
+import { clientIp } from './platform.js';
 
 export const LANGS = ['de', 'ru', 'uk', 'fr'];
 
@@ -87,10 +88,10 @@ export function sameText(a, b) {
 
 // Не больше limit раз за seconds секунд с одного адреса. Сам адрес не храним, только отпечаток на время окна.
 export async function limit(env, req, name, max, seconds) {
-  const ip = req.headers.get('cf-connecting-ip') || 'local';
+  const ip = clientIp(req);
   const slot = Math.floor(Date.now() / (seconds * 1000));
   const key = (await sha256(`${name}|${ip}|${slot}`)).slice(0, 32);
-  const row = await env.DB.prepare('INSERT INTO rate(key, n, expires_at) VALUES(?, 1, ?) ON CONFLICT(key) DO UPDATE SET n = n + 1 RETURNING n')
+  const row = await env.DB.prepare('INSERT INTO rate(key, n, expires_at) VALUES(?, 1, ?) ON CONFLICT(key) DO UPDATE SET n = rate.n + 1 RETURNING rate.n')
     .bind(key, Date.now() + seconds * 1000).first();
   if (row.n > (env.DEV === '1' ? max * 100 : max)) throw new ApiError(429, 'too_many', 'Слишком много попыток, подождите немного');
 }

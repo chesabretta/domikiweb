@@ -1,13 +1,65 @@
-// Сайт на своём компьютере. Wrangler локально расписание не запускает, поэтому раз в минуту дёргаем его сами:
-// письма и напоминания уходят так же, как на боевом сайте, пока открыт этот терминал.
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { wrangler } from './wrangler.mjs';
+// Сайт на своём компьютере: http://localhost:8787, кабинет /kabinet/
+// Поднимает всё, что есть на Netlify: функции, базу, хранилище фото, статику.
+// Расписание на боевом сайте ходит раз в пять минут, здесь дёргаем его раз в минуту,
+// пока открыт этот терминал: письма и напоминания уходят так же, как там.
+import { createServer } from 'node:http';
+import { readFileSync, existsSync } from 'node:fs';
+import { NetlifyDev } from '@netlify/dev';
+import { runTasks } from '../src/tasks.js';
+import { makeEnv } from '../src/platform.js';
+import { connect } from '../src/db.js';
+import { createOwner } from './owner.mjs';
 
-wrangler(['d1', 'migrations', 'apply', 'domiki-test', '--local']); // база всегда подходит к коду
-const bin = fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url));
-const site = spawn(process.execPath, [bin, 'dev', ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false' } });
-const port = process.argv[process.argv.indexOf('--port') + 1] * (process.argv.includes('--port') ? 1 : 0) || 8787;
-const timer = setInterval(() => fetch(`http://localhost:${port}/cdn-cgi/handler/scheduled`).catch(() => {}), Number(process.env.TICK_MS) || 60_000);
-site.on('exit', (code) => { clearInterval(timer); process.exit(code ?? 0); });
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => site.kill(s));
+const PORT = Number(process.env.PORT) || 8787;
+const root = new URL('..', import.meta.url).pathname;
+
+// Ключи берём только из .env: местный сайт с боевым ничем не связан.
+// Функциям его читает сама среда Netlify, а здесь он нужен расписанию.
+if (existsSync(`${root}.env`)) {
+  for (const line of readFileSync(`${root}.env`, 'utf8').split('\n')) {
+    const m = /^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)$/.exec(line);
+    if (m && m[2].trim()) process.env[m[1]] ??= m[2].trim();
+  }
+}
+process.env.DEV ??= '1';
+
+const dev = new NetlifyDev({ projectRoot: root });
+await dev.start();
+
+// База всегда подходит к коду
+await dev.db?.applyMigrations('netlify/database/migrations');
+
+// Первый запуск: три домика для примера и вход в кабинет
+const { rows } = await dev.db.query('SELECT COUNT(*)::int AS n FROM houses');
+if (!rows[0].n) {
+  await dev.db.exec(readFileSync(`${root}seed/demo.sql`, 'utf8'));
+  console.log('Создал три домика для примера. Данные в seed/demo.sql выдуманы, на боевой сайт их не загружать.');
+  if (process.stdin.isTTY) await createOwner(dev.db);
+  else console.log('Вход в кабинет пока не создан. Создайте его командой: npm run owner');
+}
+
+const server = createServer(async (req, res) => {
+  const url = `http://localhost:${PORT}${req.url}`;
+  // Тело читаем целиком: иначе двоичные файлы (фото) портятся по дороге
+  const chunks = [];
+  if (req.method !== 'GET' && req.method !== 'HEAD') for await (const c of req) chunks.push(c);
+  const body = chunks.length ? Buffer.concat(chunks) : undefined;
+  const out = await dev.handle(new Request(url, { method: req.method, headers: req.headers, body }));
+  if (!out) { res.writeHead(404); return res.end('Нет такой страницы'); }
+  res.writeHead(out.status, Object.fromEntries(out.headers));
+  res.end(out.body ? Buffer.from(await out.arrayBuffer()) : null);
+});
+server.listen(PORT, () => console.log(`Сайт: http://localhost:${PORT}  ·  кабинет: http://localhost:${PORT}/kabinet/`));
+
+// Расписание: раз в минуту, чтобы на своём компьютере не ждать пять
+connect();
+const timer = setInterval(() => runTasks(makeEnv()).catch((e) => console.error('расписание:', e.message)), Number(process.env.TICK_MS) || 60_000);
+
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, async () => {
+    clearInterval(timer);
+    server.close();
+    await dev.stop();
+    process.exit(0);
+  });
+}

@@ -57,8 +57,8 @@ export function guestVars(env, ctx, b, kind) {
   };
 }
 
-const INSERT = `INSERT OR IGNORE INTO emails(dedupe_key, booking_id, kind, recipient, subject, body, status, error, created_at)
-  VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+const INSERT = `INSERT INTO emails(dedupe_key, booking_id, kind, recipient, subject, body, status, error, created_at)
+  VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(dedupe_key) DO NOTHING`;
 function row(env, { key, booking, kind, to, subject, body }) {
   // Без ключа письма не копим в очереди: иначе при подключении почты гостям улетит всё старое разом
   const ready = Boolean(env.RESEND_API_KEY);
@@ -103,7 +103,7 @@ export async function sendQueue(env, max = 15) {
   if (!env.RESEND_API_KEY) return 0;
   const now = Date.now();
   const { results } = await env.DB.prepare(`UPDATE emails SET status = 'sending', locked_at = ?1, attempts = attempts + 1
-    WHERE id IN (SELECT id FROM emails WHERE status = 'queued' OR (status = 'sending' AND locked_at < ?1 - 600000) ORDER BY id LIMIT ?2) RETURNING *`)
+    WHERE id IN (SELECT id FROM emails WHERE status = 'queued' OR (status = 'sending' AND locked_at < ?1::bigint - 600000) ORDER BY id LIMIT ?2) RETURNING *`)
     .bind(now, max).all();
   if (!results.length) return 0;
   const { contact } = await getSettings(env);

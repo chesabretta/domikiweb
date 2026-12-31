@@ -6,6 +6,7 @@ import { checkByToken, createFromSite, makeQuote, onStripeEvent, releaseByToken,
 import { calendar, chooseLang, countEvent, joinWaitlist, langPage, legal, legalPage, photo, robots, sitemap, siteContent } from './site.js';
 import { verifyWebhook } from './stripe.js';
 import { runTasks } from './tasks.js';
+import { notFound } from './platform.js';
 
 async function route(req, env, ctx) {
   const url = new URL(req.url);
@@ -49,20 +50,18 @@ async function route(req, env, ctx) {
   if (path === '/sitemap.xml') return sitemap(env, req);
   if (path === '/robots.txt') return robots(env, req);
   if (Object.hasOwn(LEGAL, path.slice(1))) return legalPage(env, path.slice(1));
-  return new Response('Страница не найдена', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  return notFound();
 }
 
-export default {
-  async fetch(req, env, ctx) {
-    try {
-      return await route(req, env, ctx);
-    } catch (e) {
-      if (e instanceof ApiError) return json({ error: { code: e.code, message: e.message, ...e.extra } }, e.status);
-      console.error(e.stack || e);
-      return json({ error: { code: 'server', message: 'Что-то сломалось, попробуйте ещё раз' } }, 500);
-    }
-  },
-  scheduled(_event, env, ctx) {
-    ctx.waitUntil(runTasks(env));
-  },
-};
+/** Вход для функции Netlify. ctx нужен для дел, которые продолжаются после ответа. */
+export async function handle(req, env, ctx) {
+  try {
+    return await route(req, env, ctx);
+  } catch (e) {
+    if (e instanceof ApiError) return json({ error: { code: e.code, message: e.message, ...e.extra } }, e.status);
+    console.error(e.stack || e);
+    return json({ error: { code: 'server', message: 'Что-то сломалось, попробуйте ещё раз' } }, 500);
+  }
+}
+
+export { runTasks };

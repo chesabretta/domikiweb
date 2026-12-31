@@ -25,3 +25,4 @@ app/.wrangler/
 app/.test-state/
 app/.check-state/
 app/.dev.vars
+app/.env

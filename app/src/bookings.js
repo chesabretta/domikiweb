@@ -7,7 +7,8 @@ import { customerParams, finishConfirmed, freeCancelUntil, getBooking, payInFull
 import { day, describe, guestMail, mailContext, ownerMail, put, sendQueue } from './mail.js';
 import { sendCodes } from './codes.js';
 
-export const isBusy = (e) => /UNIQUE constraint failed: nights|PRIMARY KEY/i.test(String(e?.message));
+export { isDuplicate as isBusy } from './db.js'; // ночь уже занята: уникальный ключ не дал записать вторую
+import { isDuplicate as isBusy } from './db.js';
 
 export async function takenNights(env, from, to) {
   const { results } = await env.DB.prepare('SELECT house_id, night FROM nights WHERE night >= ? AND night < ?').bind(from, to).all();
@@ -46,8 +47,8 @@ const COLUMNS = ['token', 'house_id', 'date_from', 'date_to', 'status', 'source'
 async function insertBooking(env, b) {
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO bookings(${COLUMNS.join(', ')}) VALUES(${COLUMNS.map(() => '?').join(', ')})`).bind(...COLUMNS.map((c) => b[c] ?? null)),
-    env.DB.prepare('INSERT INTO nights(house_id, night, booking_id) SELECT ?1, value, (SELECT id FROM bookings WHERE token = ?2) FROM json_each(?3)')
-      .bind(b.house_id, b.token, JSON.stringify(nightsBetween(b.date_from, b.date_to))),
+    env.DB.prepare('INSERT INTO nights(house_id, night, booking_id) SELECT ?1, night, (SELECT id FROM bookings WHERE token = ?2) FROM unnest(?3::text[]) AS night')
+      .bind(b.house_id, b.token, nightsBetween(b.date_from, b.date_to)),
   ]);
   return env.DB.prepare('SELECT * FROM bookings WHERE token = ?').bind(b.token).first();
 }
@@ -145,7 +146,7 @@ async function lateMoney(env, b, intent, now) {
   if (b.status === 'expired') {
     try {
       await env.DB.batch([
-        env.DB.prepare('INSERT INTO nights(house_id, night, booking_id) SELECT ?, value, ? FROM json_each(?)').bind(b.house_id, b.id, JSON.stringify(nightsBetween(b.date_from, b.date_to))),
+        env.DB.prepare('INSERT INTO nights(house_id, night, booking_id) SELECT ?1, night, ?2 FROM unnest(?3::text[]) AS night').bind(b.house_id, b.id, nightsBetween(b.date_from, b.date_to)),
         env.DB.prepare(`UPDATE bookings SET status = 'confirmed', confirmed_at = ?1, confirmed_on = ?2, first_paid_at = ?1, first_method = 'card', needs_sync = 1, sync_after = 0, closed_at = NULL WHERE id = ?3`).bind(now, parisNow(now).today, b.id),
         ...[ownerMail(env, m, { key: `owner_paid:${b.id}`, booking: b.id, kind: 'owner_paid', subject: `Новая бронь оплачена: ${b.name}, ${day(b.date_from)}`, body: describe(m, b) })].filter(Boolean),
       ]);
@@ -358,7 +359,7 @@ export async function onStripeEvent(env, ctx, event) {
     await put(env, [ownerMail(env, m, { key: `owner_full:${b.id}`, booking: b.id, kind: 'owner_paid', subject: `Счёт оплачен полностью: ${b.name}`, body: describe(m, b) })]);
     ctx.waitUntil(sendQueue(env));
   } else if (event.type === 'charge.refunded') {
-    const b = await env.DB.prepare('SELECT * FROM bookings WHERE stripe_intent = ?1 OR (?2 IS NOT NULL AND stripe_customer = ?2) LIMIT 1').bind(o.payment_intent ?? '', o.customer ?? null).first();
+    const b = await env.DB.prepare('SELECT * FROM bookings WHERE stripe_intent = ?1 OR (?2::text IS NOT NULL AND stripe_customer = ?2) LIMIT 1').bind(o.payment_intent ?? '', o.customer ?? null).first();
     if (!b) return;
     const charge = await stripe(env, 'GET', `charges/${o.id}`);
     await env.DB.prepare('INSERT INTO refunds(charge_id, booking_id, cents) VALUES(?, ?, ?) ON CONFLICT(charge_id) DO UPDATE SET cents = excluded.cents').bind(o.id, b.id, charge.amount_refunded).run();

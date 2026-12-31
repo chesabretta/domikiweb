@@ -20,8 +20,13 @@ export async function login(req, env) {
   const name = str(body.login, 'логин', { required: true, max: 60 }).toLowerCase();
   // Браузер присылает не пароль, а ключ из него (PBKDF2, 600 000 кругов). У нас лежит только отпечаток ключа.
   const key = str(body.key, 'пароль', { required: true, max: 64 });
-  const user = await env.DB.prepare('SELECT * FROM users WHERE login = ?').bind(name).first();
-  if (!sameText(await sha256(key), user?.key_hash || '0'.repeat(64))) throw new ApiError(401, 'bad_login', 'Неверный логин или пароль');
+  // Вход берётся из переменной OWNER (логин:отпечаток), а если её нет — из таблицы users.
+  // На боевом сайте доступа к базе с компьютера нет, поэтому там переменная; на своём компьютере таблица.
+  const [envLogin, envHash] = String(env.OWNER || '').split(':');
+  const user = envLogin ? { login: envLogin.toLowerCase(), key_hash: envHash || '' }
+    : await env.DB.prepare('SELECT * FROM users WHERE login = ?').bind(name).first();
+  const known = user?.login === name && sameText(await sha256(key), user?.key_hash || '0'.repeat(64));
+  if (!known) throw new ApiError(401, 'bad_login', 'Неверный логин или пароль');
   const sid = randomToken(32);
   const days = 30;
   await env.DB.prepare('INSERT INTO sessions(id_hash, login, expires_at) VALUES(?, ?, ?)').bind(await sha256(sid), name, Date.now() + days * 86_400_000).run();
@@ -101,7 +106,7 @@ on('GET', 'bookings', async ({ env, url }) => {
     .bind(...(all ? [] : [parisNow().today])).all();
   // Какие письма уже были и когда уйдут остальные
   const { terms } = await getSettings(env);
-  const { results: sent } = await env.DB.prepare("SELECT booking_id, kind, status FROM emails WHERE booking_id IN (SELECT value FROM json_each(?)) AND kind IN ('confirmed','remind_second','arrival','code','review')").bind(JSON.stringify(results.map((b) => b.id))).all();
+  const { results: sent } = await env.DB.prepare("SELECT booking_id, kind, status FROM emails WHERE booking_id = ANY(?::int[]) AND kind IN ('confirmed','remind_second','arrival','code','review')").bind(results.map((b) => b.id)).all();
   const state = new Map(sent.map((m) => [`${m.booking_id}|${m.kind}`, m.status]));
   const left = toMinutes(terms.checkin_time) - terms.code_hours * 60;
   const clock = (n) => { const m = ((n % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
@@ -165,12 +170,12 @@ on('GET', 'calendar', async ({ env, url }) => {
 on('PUT', 'calendar', async ({ req, env }) => {
   const i = await readJson(req);
   const house = int(i.house_id, 'домик', { min: 1 });
-  const list = (v) => { const a = Array.isArray(v) ? [...new Set(v)] : []; if (a.length > 800 || !a.every(isDate)) throw bad('bad_dates', 'Проверьте даты'); return JSON.stringify(a); };
+  const list = (v) => { const a = Array.isArray(v) ? [...new Set(v)] : []; if (a.length > 800 || !a.every(isDate)) throw bad('bad_dates', 'Проверьте даты'); return a; };
   const close = list(i.close), open = list(i.open);
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM nights WHERE house_id = ? AND booking_id IS NULL AND night IN (SELECT value FROM json_each(?))').bind(house, open),
+    env.DB.prepare('DELETE FROM nights WHERE house_id = ? AND booking_id IS NULL AND night = ANY(?::text[])').bind(house, open),
     // OR IGNORE: ночь под бронью так и останется за бронью
-    env.DB.prepare('INSERT OR IGNORE INTO nights(house_id, night, booking_id) SELECT ?, value, NULL FROM json_each(?)').bind(house, close),
+    env.DB.prepare('INSERT INTO nights(house_id, night, booking_id) SELECT ?1, night, NULL FROM unnest(?2::text[]) AS night ON CONFLICT DO NOTHING').bind(house, close),
   ]);
   return json({ ok: true });
 });

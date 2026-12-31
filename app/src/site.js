@@ -4,6 +4,7 @@ import { LEGAL, TEXT_FIELDS } from './defaults.js';
 import { getHouses, getSeasons, getSettings, getTexts, houseName, pick } from './content.js';
 import { stripeReady, isLive } from './stripe.js';
 import { day, mailContext, ownerMail, put, sendQueue, fill } from './mail.js';
+import { indexHtml } from './platform.js';
 
 /* ---------- всё содержимое страницы одним ответом ---------- */
 const byAge = (r) => r.extra_adult > 0 || r.extra_child > 0 || (r.tax_mode !== 'none' && r.tax_adult > 0);
@@ -73,14 +74,14 @@ export async function countEvent(req, env) {
   if (!EVENTS.includes(i.event)) throw bad('bad_event', 'Неизвестное событие');
   let source = 'напрямую';
   try { const h = new URL(i.referrer).hostname.replace(/^www\./, '').slice(0, 80); if (h && h !== new URL(req.url).hostname) source = h; } catch {}
-  await env.DB.prepare('INSERT INTO stats(day, event, lang, source, n) VALUES(?, ?, ?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1').bind(parisNow().today, i.event, lang(i.lang), i.event === 'visit' ? source : '').run();
+  await env.DB.prepare('INSERT INTO stats(day, event, lang, source, n) VALUES(?, ?, ?, ?, 1) ON CONFLICT(day, event, lang, source) DO UPDATE SET n = stats.n + 1').bind(parisNow().today, i.event, lang(i.lang), i.event === 'visit' ? source : '').run();
   return json({ ok: true });
 }
 
 export async function photo(env, id) {
   if (!/^[0-9a-f]{32}$/.test(id)) return new Response('Нет такого фото', { status: 404 });
   const meta = await env.DB.prepare('SELECT mime FROM photos WHERE id = ?').bind(id).first();
-  const body = meta && (await env.PHOTOS.get(id, 'stream'));
+  const body = meta && (await env.PHOTOS.get(id));
   if (!body) return new Response('Нет такого фото', { status: 404 });
   return new Response(body, { headers: { 'content-type': meta.mime, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
 }
@@ -93,7 +94,7 @@ export function chooseLang(req) {
 
 // Дизайн лежит одним файлом public/index.html. Здесь в него вставляется всё, что зависит от языка и нужно поиску.
 export async function langPage(req, env, l) {
-  const [page, settings, texts, photos] = await Promise.all([env.ASSETS.fetch(new URL('/', req.url)), getSettings(env), getTexts(env),
+  const [page, settings, texts, photos] = await Promise.all([indexHtml(), getSettings(env), getTexts(env),
     env.DB.prepare("SELECT id FROM photos WHERE kind = 'place' ORDER BY position LIMIT 1").first()]);
   const base = siteUrl(env, req);
   const title = pick(texts, 'seo.title', l) || pick(texts, 'site.title', l) || 'Boofzheim';
@@ -112,13 +113,11 @@ export async function langPage(req, env, l) {
     ...(photos ? [`<meta property="og:image" content="${base}/photo/${photos.id}">`] : []),
     `<script type="application/ld+json">${safe(ld)}</script>`,
   ].join('\n');
-  const res = new HTMLRewriter()
-    .on('html', { element: (e) => { e.setAttribute('lang', l); } })
-    .on('title', { element: (e) => { e.setInnerContent(title); } })
-    .on('head', { element: (e) => { e.append(head, { html: true }); } })
-    .transform(page);
-  const out = new Response(res.body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
-  return out;
+  const html = page
+    .replace(/<html lang="\w+"/, `<html lang="${l}"`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)
+    .replace('</head>', `${head}\n</head>`);
+  return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
 }
 
 export function sitemap(env, req) {

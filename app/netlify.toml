@@ -1,0 +1,13 @@
+# Настройки сайта для Netlify. База, хранилище фото и расписание подключаются сами при публикации.
+[build]
+  publish = "public"
+  # Автокопия на GitHub сайт не публикует: каждая публикация стоит кредитов.
+  # Публикуют обычный коммит или npm run deploy
+  ignore = "git log -1 --pretty=%s | grep -q '^Автокопия'"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  # Страница уезжает в функцию вместе с кодом: сервер подставляет в неё язык и всё для поиска
+  included_files = ["public/index.html", "public/404.html"]
