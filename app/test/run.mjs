@@ -139,6 +139,8 @@ try {
   t('почта хозяйки и реквизиты наружу не видны', !JSON.stringify(r.body).includes('owner@example.com') && !JSON.stringify(r.body).includes('FR00'));
   r = await api('GET', '/', null, { 'accept-language': 'uk-UA,uk;q=0.9' }); t('корень ведёт на язык браузера', r.status === 302 && r.headers.get('location') === '/uk/');
   r = await api('GET', '/de/'); t('страница языка: lang, заголовок, hreflang, разметка', r.status === 200 && r.body.includes('<html lang="de">') && r.body.includes('Ferienhaus in Boofzheim') && r.body.includes('hreflang="uk"') && r.body.includes('LodgingBusiness'));
+  r = await api('GET', '/kabinet/'); t('кабинет отдаётся, а не перехватывается', r.status === 200 && String(r.body).includes('kabinet.js'), r.status);
+  r = await api('GET', '/lib/words.js'); t('словарь отдаётся дизайну', r.status === 200 && String(r.body).includes('export const WORDS'), r.status);
   r = await api('GET', '/sitemap.xml'); t('карта сайта с четырьмя языками', ['de', 'ru', 'uk', 'fr'].every((l) => r.body.includes(`/${l}/</loc>`)));
   r = await api('GET', '/robots.txt'); t('с тестовыми ключами поиск закрыт', r.body.includes('Disallow: /\n'));
   r = await api('GET', '/cgv'); t('CGV: цена и предоплата подставились', r.body.includes('65,00 €') && r.body.includes('50 %'));

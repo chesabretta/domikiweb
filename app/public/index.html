@@ -2,130 +2,226 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e5a3d">
 <title>Boofzheim</title>
 <!--
-  Страница гостя: все блоки по договору 1.1 и три окна поверх страницы по 1.2.
-  Оформления здесь нет, его сделает дизайн. Разметку и стили можно менять как угодно,
-  логику можно взять отсюда целиком: она работает через /lib/api.js и /lib/words.js.
-  Ни одного слова прямо в странице: всё из словаря, иначе npm test не пройдёт.
+  Страница гостя: все блоки по порядку из договора 1.1 и три окна поверх страницы по 1.2.
+  Ни одного слова прямо в разметке: всё из /lib/words.js, иначе npm test не пройдёт.
+  Тексты из базы вставляются через textContent. Деньги в центах, даты ГГГГ-ММ-ДД.
 -->
 <style>
-:root{--ink:#241f19;--paper:#fffdf9;--sand:#f1e8da;--line:#d9cfbf;--main:#1d5a3b;--bad:#a4301a}
-*{box-sizing:border-box}
-body{font:18px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;color:var(--ink);background:var(--paper)}
-main,header>div,footer>div{max-width:720px;margin:0 auto;padding:0 16px}
-h1{font-size:24px;margin:0}h2{font-size:22px;margin:32px 0 12px}h3{font-size:19px;margin:0 0 6px}
-p{margin:8px 0}ul{padding-left:20px}[hidden]{display:none!important}
-a{color:var(--main)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:10px 16px;border:2px solid var(--main);border-radius:10px;background:#fff;color:var(--main);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
-.btn.main{background:var(--main);color:#fff}
-.btn:disabled{opacity:.5;cursor:default}
-.link{border:0;background:none;color:var(--main);text-decoration:underline;padding:8px 0;font:inherit;cursor:pointer}
-/* шапка держится на экране: кнопки доступны в любой момент */
-header{position:sticky;top:0;z-index:3;background:var(--paper);border-bottom:1px solid var(--line);padding:10px 0}
-header .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-#cta{display:flex;gap:8px;flex:1 1 100%}#cta .btn{flex:1}
-#langs{display:flex;gap:4px}#langs a{padding:6px 8px;text-decoration:none;border:1px solid var(--line);border-radius:8px}
-#langs a[aria-current="true"]{background:var(--sand);font-weight:700}
-.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:9}
-/* домики */
-.card{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:16px 0;background:#fff}
-.card img{width:100%;height:220px;object-fit:cover;display:block;background:var(--sand)}
-.card .in{padding:14px 16px}
-.facts{margin:8px 0;color:#4a4237}
-.tags{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:10px 0}
-.tags li{background:var(--sand);border-radius:999px;padding:4px 12px;font-size:16px}
-.price{font-weight:700;font-size:20px;margin:10px 0}
-.card .bar{display:flex;gap:8px;flex-wrap:wrap}
-/* календарь */
-.houses-switch{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-.houses-switch button{min-height:44px;padding:8px 14px;border:2px solid var(--line);border-radius:10px;background:#fff;font:inherit;cursor:pointer}
-.houses-switch button[aria-pressed="true"]{border-color:var(--main);background:var(--sand);font-weight:700}
-.cal{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
-.cal .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.cal .bar b{font-size:19px}
-.cal .bar button{min-width:48px;min-height:48px;font-size:22px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
-.week,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.week span{text-align:center;font-size:15px;color:#6b6155;padding:4px 0}
-.days button{min-height:46px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;cursor:pointer}
-.days button:disabled{background:var(--sand);color:#8a8276;text-decoration:line-through;cursor:default}
-.days button.on{background:var(--main);color:#fff;border-color:var(--main);font-weight:700}
-.days button.edge{background:var(--main);color:#fff;border-color:var(--main)}
-.note{color:#6b6155;font-size:16px}
-/* отзывы */
-.ribbon{display:flex;gap:14px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
-.ribbon>*{flex:none;scroll-snap-align:start}
-.ribbon blockquote{margin:0;width:min(82vw,360px);background:var(--sand);border-radius:12px;padding:16px}
-.ribbon blockquote footer{font-weight:600;margin-top:8px}
-.ribbon .pic{height:220px;border:0;padding:0;background:none;cursor:pointer}
-.ribbon .pic img{height:220px;width:auto;max-width:78vw;border-radius:10px;display:block}
-/* условия, дорога, контакты */
-dl{margin:0}dl>div{padding:10px 0;border-top:1px solid var(--line)}
-dt{font-weight:700}dd{margin:0;white-space:pre-line}
-footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 0 40px;background:var(--sand)}
-footer ul{list-style:none;padding:0;margin:0}footer li{padding:4px 0}
-.small{font-size:15px;color:#6b6155;margin-top:14px}
-/* окна поверх страницы */
-dialog{width:100%;max-width:680px;height:100dvh;max-height:100dvh;margin:0 auto;border:0;padding:0;color:inherit;background:var(--paper);overflow:auto;overscroll-behavior:contain}
-dialog::backdrop{background:#241f19b3}
-.top,.foot{position:sticky;z-index:2;background:var(--paper);display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px}
-.top{top:0;border-bottom:1px solid var(--line)}
-.foot{bottom:0;border-top:1px solid var(--line);flex-wrap:wrap}
-.foot .btn{flex:1 1 200px}.foot>:empty{display:none}
-.top h2{margin:0;font-size:21px}
-.in{padding:16px}
-.box{border:2px solid var(--main);border-radius:10px;padding:14px 16px;margin:16px 0}
-label{display:block;margin:12px 0;font-weight:600}
-input,select,textarea{display:block;width:100%;font:inherit;min-height:48px;padding:10px;margin-top:4px;border:1px solid #8a8276;border-radius:8px;font-weight:400}
-textarea{min-height:90px}
-.hint{font-weight:400;font-size:15px;color:#6b6155}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
-table{width:100%;border-collapse:collapse}td{padding:4px 0;vertical-align:top}td:last-child{text-align:right;white-space:nowrap}
-tr.sum td{border-top:1px solid var(--line);font-weight:700;font-size:20px;padding-top:8px}
-.bad{color:var(--bad);font-weight:600}
-#sum b{font-size:20px}#sum small{display:block;font-size:15px;font-weight:400}
-/* галерея */
-#photos{max-width:none;background:#14110d;color:#fff}
-#photos .top{background:none;border:0;position:absolute;inset:0 0 auto;z-index:2}
-#photos .top button{background:#14110dcc;border-color:#fff;color:#fff}
-#strip{display:flex;height:100dvh;overflow-x:auto;scroll-snap-type:x mandatory}
-#strip figure{flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;display:grid;grid-template-rows:1fr auto;padding:70px 0 86px}
-#strip img{width:100%;height:100%;min-height:0;object-fit:contain}
-#strip figcaption{text-align:center;padding:8px 16px 0}
-#photos .foot{background:none;border:0;position:absolute;inset:auto 0 0}
-#photos .foot button{width:64px;font-size:26px;background:#14110dcc;border-color:#fff;color:#fff}
-@media(min-width:760px){
-  header .row{flex-wrap:nowrap}#cta{flex:0 1 auto}
-  dialog:not(#photos){height:auto;margin:3dvh auto;max-height:94dvh;border-radius:14px}
-  .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
-  .card img{height:100%;min-height:240px}
+:root{
+  --ink:#1c2420; --muted:#56615a; --paper:#fbf7f1; --sand:#f1e8d9; --card:#fff;
+  --line:#ddd2bf; --green:#1e5a3d; --green-dark:#14402b; --amber:#b2622c; --bad:#9d2f1b;
+  --r:14px; --shadow:0 2px 12px rgba(28,36,32,.08); --shadow-lg:0 10px 34px rgba(28,36,32,.16);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
 }
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:19px/1.6 var(--sans);color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.2;margin:0}
+h1{font-size:clamp(30px,8vw,46px)}
+h2{font-size:clamp(25px,6vw,32px);margin:0 0 14px}
+h3{font-size:21px;margin:0 0 6px}
+p{margin:10px 0}
+a{color:var(--green)}
+ul{padding-left:22px}
+[hidden]{display:none!important}
+img{max-width:100%}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px}
+section{padding:38px 0}
+section+section{border-top:1px solid var(--line)}
+
+/* ——— кнопки ——— */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 20px;
+  border:2px solid var(--green);border-radius:999px;background:var(--card);color:var(--green);
+  font:600 17px/1.2 var(--sans);cursor:pointer;text-decoration:none;text-align:center;transition:background .15s,color .15s}
+.btn:hover{background:var(--sand)}
+.btn.main{background:var(--green);border-color:var(--green);color:#fff}
+.btn.main:hover{background:var(--green-dark);border-color:var(--green-dark)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.link{border:0;background:none;color:var(--green);text-decoration:underline;padding:10px 0;font:inherit;cursor:pointer}
+
+/* ——— шапка: держится на экране, кнопки под рукой всегда ——— */
+header{position:sticky;top:0;z-index:5;background:rgba(251,247,241,.97);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:10px;padding-bottom:10px}
+#brand{font-family:var(--serif);font-size:18px;font-weight:600;flex:1 1 140px;min-width:0;line-height:1.2}
+#langs{display:flex;gap:4px}
+#langs a{min-width:42px;min-height:40px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:600;text-decoration:none;color:var(--muted);border-radius:9px}
+#langs a[aria-current="true"]{background:var(--green);color:#fff}
+#cta{display:flex;gap:8px;flex:1 1 100%}
+#cta .btn{flex:1;min-height:50px;padding:10px 8px;font-size:16px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:10px;top:10px;background:#fff;padding:10px;z-index:9;border-radius:8px}
+
+/* ——— первый экран ——— */
+#hero{position:relative;padding:0;border:0;background:var(--green-dark)}
+#hero .pic{position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='xMidYMax slice'%3E%3Crect width='1200' height='800' fill='%23143f2c'/%3E%3Ccircle cx='950' cy='130' r='150' fill='%23f0c98e' opacity='.10'/%3E%3Cpath d='M0 470 Q210 380 440 455 T880 430 T1200 480 V800 H0Z' fill='%231a4f36'/%3E%3Cpath d='M0 560 Q270 480 540 548 T1200 530 V800 H0Z' fill='%23205c3f'/%3E%3Cg fill='%23173f2d' opacity='.85'%3E%3Cpath d='M120 560 l34 -92 34 92z'/%3E%3Cpath d='M186 566 l28 -74 28 74z'/%3E%3Cpath d='M960 548 l38 -100 38 100z'/%3E%3Cpath d='M1032 556 l30 -80 30 80z'/%3E%3Cpath d='M620 556 l26 -68 26 68z'/%3E%3C/g%3E%3Cpath d='M0 660 Q300 620 600 660 T1200 650 V800 H0Z' fill='%231d5a6b' opacity='.55'/%3E%3Cg stroke='%23bcd9e0' stroke-width='3' stroke-linecap='round' opacity='.22'%3E%3Cpath d='M170 716 h150'/%3E%3Cpath d='M430 746 h120'/%3E%3Cpath d='M720 708 h170'/%3E%3Cpath d='M330 774 h210'/%3E%3Cpath d='M880 760 h140'/%3E%3C/g%3E%3C/svg%3E") center/cover no-repeat,linear-gradient(160deg,#1e5a3d,#14402b)}
+#hero .pic.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,38,28,.45),rgba(20,38,28,.72))}
+#hero .wrap{position:relative;min-height:clamp(360px,56vh,520px);display:flex;flex-direction:column;justify-content:flex-end;
+  padding-top:44px;padding-bottom:36px;color:#fff;gap:6px}
+#hero h1{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+#phrase{font-size:20px;color:#f1ead9;max-width:34ch;margin:6px 0 18px}
+#heroBtns{display:flex;gap:10px;flex-wrap:wrap}
+#heroBtns .btn{background:#fff;border-color:#fff}
+#heroBtns .btn.main{background:var(--amber);border-color:var(--amber);color:#fff}
+
+/* ——— домики ——— */
+#houseList{display:grid;gap:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.card .shot{aspect-ratio:16/10;background:var(--sand) center/cover no-repeat;display:block;width:100%;border:0;padding:0;cursor:pointer;position:relative}
+.card .shot:disabled{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120'%3E%3Cg fill='none' stroke='%23c9bca6' stroke-width='4' stroke-linejoin='round'%3E%3Cpath d='M30 62 L80 26 L130 62'/%3E%3Cpath d='M42 62 v34 h76 v-34'/%3E%3Cpath d='M70 96 v-22 h20 v22'/%3E%3C/g%3E%3Cg stroke='%23c9bca6' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M26 104 h108'/%3E%3C/g%3E%3C/svg%3E") center/86px auto no-repeat,var(--sand);cursor:default}
+.card .shot span{position:absolute;inset:auto 10px 10px auto;background:rgba(20,38,28,.72);color:#fff;font-size:14px;padding:4px 10px;border-radius:999px}
+.card .in{padding:18px 18px 20px;display:flex;flex-direction:column;gap:2px;flex:1}
+.facts{color:var(--muted);font-size:17px;margin:4px 0}
+.tags{display:flex;flex-wrap:wrap;gap:7px;list-style:none;padding:0;margin:10px 0 0}
+.tags li{background:var(--sand);border-radius:999px;padding:5px 13px;font-size:15px;color:#3f4a42}
+.price{font-family:var(--serif);font-size:23px;font-weight:600;color:var(--amber);margin:14px 0 4px}
+.card .bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.card .bar .btn{flex:1 1 150px}
+
+/* ——— календарь ——— */
+.switch{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.switch button{min-height:46px;padding:9px 16px;border:2px solid var(--line);border-radius:999px;background:var(--card);
+  font:600 16px/1 var(--sans);color:var(--muted);cursor:pointer}
+.switch button[aria-pressed="true"]{border-color:var(--green);background:var(--green);color:#fff}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);max-width:460px}
+.cal .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.cal .bar b{font-family:var(--serif);font-size:20px;font-weight:600}
+.cal .bar button{width:48px;height:48px;font-size:24px;line-height:1;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--green);cursor:pointer}
+.cal .bar button:disabled{color:#b9b0a2;cursor:default}
+.week,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.week span{text-align:center;font-size:14px;color:var(--muted);padding:2px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.days button{min-height:46px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);
+  font:17px/1 var(--sans);color:var(--ink);cursor:pointer}
+.days button:hover:not(:disabled){border-color:var(--green)}
+.days button:disabled{background:repeating-linear-gradient(135deg,#f3ece0,#f3ece0 5px,#ece3d4 5px,#ece3d4 10px);color:#9b9284;text-decoration:line-through;cursor:default}
+.days button.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.note{color:var(--muted);font-size:16px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:15px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:18px;border-radius:5px;vertical-align:-3px;margin-right:6px;border:1px solid var(--line)}
+.legend .busy{background:repeating-linear-gradient(135deg,#f3ece0,#f3ece0 4px,#ece3d4 4px,#ece3d4 8px)}
+
+/* ——— отзывы ——— */
+.ribbon{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 14px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.ribbon>*{flex:none;scroll-snap-align:start}
+.ribbon blockquote{margin:0;width:min(84vw,340px);background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r);padding:20px;box-shadow:var(--shadow);position:relative}
+.ribbon blockquote::before{content:"\201C";font-family:var(--serif);font-size:54px;color:var(--sand);position:absolute;top:2px;left:12px;line-height:1}
+.ribbon blockquote p{position:relative;margin:0}
+.ribbon blockquote footer{font-weight:600;margin-top:12px;color:var(--muted)}
+.ribbon .pic{height:220px;border:0;padding:0;background:none;cursor:pointer;border-radius:var(--r);overflow:hidden}
+.ribbon .pic img{height:220px;width:auto;max-width:80vw;border-radius:var(--r);display:block;object-fit:cover}
+
+/* ——— условия, дорога ——— */
+dl{margin:0;display:grid;gap:0}
+dl>div{padding:14px 0;border-top:1px solid var(--line)}
+dl>div:first-child{border-top:0}
+dt{font-weight:700;color:var(--green-dark)}
+dd{margin:4px 0 0;white-space:pre-line;color:#2e3831}
+.sub{margin-top:26px;padding:18px;background:var(--sand);border-radius:var(--r)}
+.sub h3{margin-bottom:2px}
+
+/* ——— подвал ——— */
+footer{background:var(--green-dark);color:#eae2d2;padding:34px 0 44px;margin-top:10px}
+footer h2{color:#fff}
+footer a{color:#fff}
+footer ul{list-style:none;padding:0;margin:0}
+footer li{padding:6px 0}
+footer li a{font-size:19px}
+.small{font-size:15px;color:#b9c7bd;margin-top:20px}
+#legalList{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.18)}
+#legalList li a{font-size:16px;color:#cfe0d4}
+
+/* ——— окна поверх страницы ——— */
+dialog{width:100%;max-width:700px;height:100dvh;max-height:100dvh;margin:0 auto;border:0;padding:0;
+  color:inherit;background:var(--paper);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(20,28,22,.66)}
+.top,.foot{position:sticky;z-index:2;background:var(--paper);display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 18px}
+.top{top:0;border-bottom:1px solid var(--line)}
+.top h2{margin:0;font-size:22px}
+.foot{bottom:0;border-top:1px solid var(--line);flex-wrap:wrap;box-shadow:0 -4px 16px rgba(28,36,32,.06)}
+.foot .btn{flex:1 1 180px}
+.foot>:empty{display:none}
+.in{padding:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin:18px 0;box-shadow:var(--shadow)}
+.box.calc{background:var(--sand);border-color:#e3d7c2;box-shadow:none}
+label{display:block;margin:16px 0;font-weight:600}
+label>span:first-child{display:block;margin-bottom:6px}
+input,select,textarea{display:block;width:100%;font:inherit;min-height:52px;padding:12px 14px;
+  border:1px solid #a89d8c;border-radius:10px;background:#fff;font-weight:400;color:var(--ink)}
+textarea{min-height:100px}
+.hint{display:block;font-weight:400;font-size:15px;color:var(--muted);margin-top:6px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+table{width:100%;border-collapse:collapse}
+td{padding:6px 0;vertical-align:top}
+td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.sum td{border-top:1px solid #ddd0b8;font-weight:700;font-size:21px;padding-top:10px}
+.pay{margin:14px 0 0;font-size:19px}
+.pay b{font-size:22px;color:var(--green-dark)}
+.bad{color:var(--bad);font-weight:600}
+#sum{font-weight:700}
+#sum small{display:block;font-size:15px;font-weight:400;color:var(--muted)}
+#hBody .ribbon{margin-bottom:18px}
+
+/* ——— галерея ——— */
+#photos{max-width:none;background:#121611;color:#fff}
+#photos .top{background:none;border:0;position:absolute;inset:0 0 auto;z-index:2}
+#photos .top .link{color:#fff}
+#strip{display:flex;height:100dvh;overflow-x:auto;scroll-snap-type:x mandatory}
+#strip figure{flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;display:grid;grid-template-rows:1fr auto;padding:72px 0 92px}
+#strip img{width:100%;height:100%;min-height:0;object-fit:contain}
+#strip figcaption{text-align:center;padding:10px 18px 0;color:#ded7c9}
+#photos .foot{background:none;border:0;box-shadow:none;position:absolute;inset:auto 0 0;justify-content:center;gap:18px}
+#photos .foot button{width:62px;height:54px;font-size:26px;background:rgba(18,22,17,.8);border:1px solid rgba(255,255,255,.5);border-radius:12px;color:#fff;cursor:pointer}
+#count{color:#fff;align-self:center;font-variant-numeric:tabular-nums}
+
+@media (min-width:760px){
+  body{font-size:19px}
+  header .wrap{flex-wrap:nowrap;padding-top:12px;padding-bottom:12px}
+  #cta{flex:0 1 auto}
+  #cta .btn{padding:10px 18px}
+  #houseList{grid-template-columns:1fr 1fr}
+  dl{grid-template-columns:1fr 1fr;gap:0 34px}
+  dl>div:nth-child(2){border-top:0}
+  dialog:not(#photos){height:auto;margin:3dvh auto;max-height:94dvh;border-radius:18px;box-shadow:var(--shadow-lg)}
+  .footer-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
 <body>
 <a class="skip" href="#houses" data-w="to_content"></a>
 
 <header>
-  <div class="row">
-    <div style="flex:1">
-      <h1 id="title"></h1>
-      <p id="phrase" class="note"></p>
-    </div>
+  <div class="wrap">
+    <strong id="brand"></strong>
     <nav id="langs" aria-label="language"></nav>
     <div id="cta"></div>
   </div>
 </header>
 
+<section id="hero">
+  <div class="pic" id="heroPic"></div>
+  <div class="wrap">
+    <h1 id="title"></h1>
+    <p id="phrase"></p>
+    <div id="heroBtns"></div>
+  </div>
+</section>
+
 <main>
-  <section id="houses" hidden>
+  <section id="houses" class="wrap" hidden>
     <h2 data-w="houses"></h2>
     <div id="houseList"></div>
   </section>
 
-  <section id="dates" hidden>
+  <section id="dates" class="wrap" hidden>
     <h2 data-w="dates"></h2>
-    <div class="houses-switch" id="pickHouse" role="group"></div>
+    <div class="switch" id="pickHouse" role="group"></div>
     <div class="cal">
       <div class="bar">
         <button type="button" data-do="month" data-v="-1" data-label="prev_month">‹</button>
@@ -134,27 +230,31 @@ tr.sum td{border-top:1px solid var(--line);font-weight:700;font-size:20px;paddin
       </div>
       <div class="week" id="calWeek" aria-hidden="true"></div>
       <div class="days" id="calDays"></div>
-      <p class="note" data-w="legend"></p>
+      <p class="legend"><span><i class="busy"></i><span data-w="legend"></span></span></p>
       <p class="note" id="calMin"></p>
     </div>
   </section>
 
-  <section id="reviews" hidden>
+  <section id="reviews" class="wrap" hidden>
     <h2 data-w="reviews"></h2>
     <div class="ribbon" id="reviewList"></div>
   </section>
 
-  <section id="terms" hidden>
+  <section id="terms" class="wrap" hidden>
     <h2 data-w="terms"></h2>
     <dl id="termsList"></dl>
-    <h3 id="rulesTitle" data-w="house_rules" hidden></h3>
-    <dl id="rulesList"></dl>
-    <h3 id="campTitle" data-w="camp_rules" hidden></h3>
-    <p id="campNote" class="note" data-w="camp_note" hidden></p>
-    <dl id="campList"></dl>
+    <div class="sub" id="rulesBox" hidden>
+      <h3 id="rulesTitle" data-w="house_rules"></h3>
+      <dl id="rulesList"></dl>
+    </div>
+    <div class="sub" id="campBox" hidden>
+      <h3 id="campTitle" data-w="camp_rules"></h3>
+      <p id="campNote" class="note" data-w="camp_note"></p>
+      <dl id="campList"></dl>
+    </div>
   </section>
 
-  <section id="way" hidden>
+  <section id="way" class="wrap" hidden>
     <h2 data-w="way"></h2>
     <dl id="wayList"></dl>
     <div id="placePhotos" class="ribbon"></div>
@@ -162,11 +262,15 @@ tr.sum td{border-top:1px solid var(--line);font-weight:700;font-size:20px;paddin
 </main>
 
 <footer id="contacts" hidden>
-  <div>
+  <div class="wrap">
     <h2 data-w="contacts"></h2>
-    <ul id="contactList"></ul>
-    <p id="hours"></p>
-    <ul id="legalList"></ul>
+    <div class="footer-cols">
+      <div>
+        <ul id="contactList"></ul>
+        <p id="hours"></p>
+      </div>
+      <div><ul id="legalList"></ul></div>
+    </div>
     <p class="small" id="madeBy"></p>
   </div>
 </footer>
@@ -201,7 +305,7 @@ tr.sum td{border-top:1px solid var(--line);font-weight:700;font-size:20px;paddin
           <p class="note" id="fPicked" aria-live="polite"></p>
         </div>
 
-        <div class="box" id="calc" aria-live="polite"></div>
+        <div class="box calc" id="calc" aria-live="polite"></div>
 
         <!-- лист ожидания: прямо в форме, если выбранные даты заняты -->
         <div class="box" id="wait" hidden>
@@ -225,18 +329,18 @@ tr.sum td{border-top:1px solid var(--line);font-weight:700;font-size:20px;paddin
           <p id="cond" class="note"></p>
           <p id="noCard" class="note bad" data-w="no_card" hidden></p>
           <p id="testMode" class="note" data-w="test_mode" hidden></p>
-          <p id="help"></p>
+          <p id="help" class="note"></p>
         </div>
       </div>
 
       <div data-step="pay" hidden>
-        <p><b id="payText"></b></p>
+        <p class="pay"><b id="payText"></b></p>
         <div id="card"></div>
         <p id="payErr" class="bad" role="alert"></p>
       </div>
     </div>
     <div class="foot">
-      <p id="askErr" class="bad" role="alert" style="flex:1 1 100%"></p>
+      <p id="askErr" class="bad" role="alert" style="flex:1 1 100%;margin:0"></p>
       <span id="sum"></span>
       <button class="btn main" id="go"></button>
     </div>
@@ -245,7 +349,7 @@ tr.sum td{border-top:1px solid var(--line);font-weight:700;font-size:20px;paddin
 
 <!-- ────────── окно 3: галерея ────────── -->
 <dialog id="photos">
-  <div class="top"><span></span><button type="button" class="link" style="color:#fff" data-do="close" data-w="close"></button></div>
+  <div class="top"><span></span><button type="button" class="link" data-do="close" data-w="close"></button></div>
   <div id="strip"></div>
   <div class="foot"><button type="button" data-do="slide" data-v="-1" data-label="prev_photo">‹</button><span id="count"></span><button type="button" data-do="slide" data-v="1" data-label="next_photo">›</button></div>
 </dialog>
@@ -264,15 +368,13 @@ const text = (el, v) => { if (el) el.textContent = v ?? ''; };
 
 let site, cal, S = { house: null, month: null, from: null, to: null, fHouse: null, fMonth: null, q: null, booking: null, card: null, turn: 0, paying: false };
 
-/* ---------- надписи из словаря ---------- */
-// Подписи берутся из словаря. data-w ставится на элемент, внутри которого больше ничего нет,
-// иначе надпись затрёт вложенное поле: у label для этого есть отдельный span.
+// Подписи из словаря. data-w ставится на элемент, внутри которого больше ничего нет:
+// у label для этого есть отдельный span, иначе надпись затрёт вложенное поле.
 function labels(root = document) {
   for (const el of $$('[data-w]', root)) el.textContent = w(el.dataset.w);
   for (const el of $$('[data-label]', root)) el.setAttribute('aria-label', w(el.dataset.label));
 }
 
-/* ---------- общие кусочки ---------- */
 const tagName = (code) => w('tag_' + code) || code; // нет такой метки в словаре — это своя метка хозяйки
 const link = (href, label, extra = '') => `<a href="${esc(href)}" ${extra}>${esc(label)}</a>`;
 const OUT = 'target="_blank" rel="noopener"';
@@ -285,13 +387,16 @@ function houseFacts(h) {
 
 /* ---------- блок «Домики» ---------- */
 function drawHouses() {
-  $('#houseList').innerHTML = site.houses.map((h) => `
-    <article class="card">
-      ${h.photos[0] ? `<img src="${esc(h.photos[0].url)}" alt="${esc(h.photos[0].alt || h.name)}" loading="lazy">` : '<img alt="" loading="lazy">'}
+  $('#houseList').innerHTML = site.houses.map((h) => {
+    const shot = h.photos[0];
+    return `<article class="card">
+      <button type="button" class="shot" ${shot ? `style="background-image:url(${esc(shot.url)})"` : ''} ${shot ? `data-do="photos" data-v="house:${h.id}" data-i="0"` : 'disabled'} aria-label="${esc(h.name)}">
+        ${h.photos.length > 1 ? `<span>${esc(w('counter', { i: 1, n: h.photos.length }))}</span>` : ''}
+      </button>
       <div class="in">
         <h3>${esc(h.name)}</h3>
-        <p>${esc(h.short)}</p>
         <p class="facts">${esc(houseFacts(h))}</p>
+        <p>${esc(h.short)}</p>
         ${h.tags.length ? `<ul class="tags">${h.tags.map((t) => `<li>${esc(tagName(t))}</li>`).join('')}</ul>` : ''}
         ${h.price_from ? `<p class="price">${esc(w('from_price', { price: f.money(h.price_from) }))}</p>` : ''}
         <div class="bar">
@@ -299,7 +404,8 @@ function drawHouses() {
           <button type="button" class="btn main" data-do="book" data-v="${h.id}">${esc(w('book'))}</button>
         </div>
       </div>
-    </article>`).join('');
+    </article>`;
+  }).join('');
 }
 
 /* ---------- календарь занятости ---------- */
@@ -341,12 +447,12 @@ function drawRest() {
 
   $('#termsList').innerHTML = rows([
     [w('total'), t['terms.pay']],
-    [w('free_cancel', { date: '' }).replace(/\s*[.:]?\s*$/, ''), t['terms.cancel']],
-    [`${w('form')}: ${t['terms.checkin']} / ${t['terms.checkout']}`, ''],
+    [w('read_terms'), t['terms.cancel']],
+    [w('form'), `${t['terms.checkin']} / ${t['terms.checkout']}`],
     [w('tag_dog'), t['terms.pets']],
+    [w('terms'), [t['terms.smoking'], t['terms.children']].filter(Boolean).join('\n')],
     [w('line_tax'), t['terms.tax']],
-  ]) + rows([[w('terms'), [t['terms.smoking'], t['terms.children']].filter(Boolean).join('\n')]]);
-
+  ]);
   $('#rulesList').innerHTML = rows([
     [w('tag_kitchen'), t['rules.kitchen']], [w('line_cleaning'), t['rules.trash']],
     [w('terms'), t['rules.smoking']], [w('tag_parking'), t['rules.parking']], [w('inside'), t['rules.linen']],
@@ -369,15 +475,20 @@ function drawRest() {
     c.instagram && `<li>${link(c.instagram, 'Instagram', OUT)}</li>`,
     c.facebook && `<li>${link(c.facebook, 'Facebook', OUT)}</li>`,
   ].filter(Boolean).join('');
-  text($('#hours'), site.texts['contact.hours'] ? `${w('answer_hours')}: ${site.texts['contact.hours']}` : '');
+  text($('#hours'), t['contact.hours'] ? `${w('answer_hours')}: ${t['contact.hours']}` : '');
   $('#legalList').innerHTML = site.legal.map((d) => `<li>${link(d.url, d.title)}</li>`).join('');
   $('#madeBy').innerHTML = c.site_author ? w('made_by', { who: link(`https://${c.site_author}`, c.site_author, OUT) }) : '';
 
-  // кнопки шапки
-  $('#cta').innerHTML = [
+  // кнопки шапки и первого экрана
+  const cta = [
     href.whatsapp && `<a class="btn" href="${esc(href.whatsapp)}" data-track="whatsapp" ${OUT}>${esc(w('whatsapp'))}</a>`,
     href.call && `<a class="btn" href="${esc(href.call)}" data-track="call">${esc(w('call'))}</a>`,
     `<button type="button" class="btn main" data-do="book">${esc(w('book'))}</button>`,
+  ].filter(Boolean);
+  $('#cta').innerHTML = cta.join('');
+  $('#heroBtns').innerHTML = [
+    `<button type="button" class="btn main" data-do="book">${esc(w('book'))}</button>`,
+    href.call && `<a class="btn" href="${esc(href.call)}" data-track="call">${esc(w('call'))}</a>`,
   ].filter(Boolean).join('');
   // та же пара кнопок внутри формы: кто хочет позвонить, пусть звонит
   $('#help').innerHTML = [href.call && link(href.call, `${w('call')}: ${c.phone}`, 'data-track="call"'), href.whatsapp && link(href.whatsapp, w('whatsapp'), `data-track="whatsapp" ${OUT}`)].filter(Boolean).join(' · ');
@@ -385,10 +496,17 @@ function drawRest() {
   // пустые блоки не показываем вовсе
   $('#reviews').hidden = !$('#reviewList').innerHTML;
   $('#terms').hidden = !$('#termsList').innerHTML && !$('#rulesList').innerHTML && !$('#campList').innerHTML;
-  $('#rulesTitle').hidden = !$('#rulesList').innerHTML;
-  $('#campTitle').hidden = $('#campNote').hidden = !$('#campList').innerHTML;
+  $('#rulesBox').hidden = !$('#rulesList').innerHTML;
+  $('#campBox').hidden = !$('#campList').innerHTML;
   $('#way').hidden = !$('#wayList').innerHTML && !$('#placePhotos').innerHTML;
   $('#contacts').hidden = false;
+
+  // фотография места на первом экране, если она есть
+  const first = site.photos[0] || site.houses.find((h) => h.photos[0])?.photos[0];
+  if (first) {
+    $('#heroPic').style.backgroundImage = `url(${first.url})`;
+    $('#heroPic').classList.add('photo');
+  }
 }
 
 /* ---------- окно «Домик» ---------- */
@@ -422,6 +540,7 @@ const photoSet = (key) => {
 };
 function openPhotos(key, i) {
   const list = photoSet(key);
+  if (!list.length) return;
   $('#strip').innerHTML = list.map((p) => `<figure><img src="${esc(p.url)}" alt="${esc(p.alt)}"><figcaption>${esc(p.alt)}</figcaption></figure>`).join('');
   $('#photos').showModal();
   slideTo(+i || 0);
@@ -479,8 +598,8 @@ async function recalc() {
     if (q.on_arrival.length) html += `<p class="note">${esc(w('on_arrival'))}: ${q.on_arrival.map((l) => `${esc(w('line_' + l.code))} ${esc(f.money(l.amount))}`).join(', ')}</p>`;
     if (q.lines.length) {
       html += q.full_payment
-        ? `<p><b>${esc(w('pay_now'))}: ${esc(f.money(q.first))}</b><br><span class="note">${esc(w('pay_full', { n: site.booking.full_days }))}</span></p>`
-        : `<p><b>${esc(w('pay_now'))}: ${esc(f.money(q.first))}</b><br><span class="note">${esc(w('pay_later', { date: f.day(q.second_due) }))}</span></p>`;
+        ? `<p class="pay"><b>${esc(w('pay_now'))}: ${esc(f.money(q.first))}</b><br><span class="note">${esc(w('pay_full', { n: site.booking.full_days }))}</span></p>`
+        : `<p class="pay"><b>${esc(w('pay_now'))}: ${esc(f.money(q.first))}</b><br><span class="note">${esc(w('pay_later', { date: f.day(q.second_due) }))}</span></p>`;
     }
     if (q.problem) html += `<p class="bad">${esc(errorText(w, { code: q.problem }))}${q.problem === 'min_nights' ? ` ${esc(w('min_nights', { n: q.min_nights }))}` : ''}</p>`;
     if (!q.free) {
@@ -493,7 +612,7 @@ async function recalc() {
     $('#calc').innerHTML = html;
     $('#wait').hidden = q.free;
     $('#go').disabled = !q.ok || !q.free;
-    text($('#sum'), q.ok && q.free ? `${w('pay_now')}: ${f.money(q.first)}` : '');
+    $('#sum').innerHTML = q.ok && q.free ? `${esc(f.money(q.first))}<small>${esc(w('pay_now'))}</small>` : '';
     // строка условий со ссылкой на полный текст: до какого дня отмена бесплатная
     const cgv = site.legal.find((d) => d.url.includes('cgv'));
     $('#cond').innerHTML = [
@@ -522,7 +641,7 @@ async function submit() {
     text($('#payText'), `${w('pay_now')}: ${f.money(S.booking.first)}`);
     say('#payErr');
     step('pay');
-    S.card = await api.openCard($('#card'), S.booking, { lang, appearance: { variables: { fontSizeBase: '17px', colorPrimary: '#1d5a3b' } } });
+    S.card = await api.openCard($('#card'), S.booking, { lang, appearance: { variables: { fontSizeBase: '17px', colorPrimary: '#1e5a3d', borderRadius: '10px' } } });
     if (!$('#form').open) await unpay(); // окно закрыли, пока грузилась форма карты
   } catch (e) {
     step('ask');
@@ -605,7 +724,7 @@ document.addEventListener('click', (e) => {
     if (!S.from || S.to || d <= S.from) { S.from = d; S.to = null; } else S.to = d;
     drawForm();
   } else {
-    // в календаре занятости выбор дат открывает форму с этими числами
+    // в календаре занятости выбор даты открывает форму с этим числом
     S.from = d; S.to = null;
     S.fHouse = S.house;
     openForm(S.house);
@@ -630,6 +749,7 @@ try {
 
   site = await api.site(lang);
   text($('#title'), site.texts['site.title'] || 'Boofzheim');
+  text($('#brand'), site.texts['site.title'] || 'Boofzheim');
   text($('#phrase'), site.texts['site.phrase']);
   document.title = site.texts['seo.title'] || site.texts['site.title'] || document.title;
 
@@ -661,7 +781,6 @@ try {
 
   $('#noCard').hidden = site.booking.card;
   $('#testMode').hidden = !site.booking.test_mode;
-  $('#cond').textContent = '';
   step('ask');
 
   api.track('visit', lang);
@@ -674,7 +793,7 @@ try {
 } catch (e) {
   console.error(e);
   const p = document.createElement('p');
-  p.className = 'bad';
+  p.className = 'bad wrap';
   p.textContent = errorText(w, e);
   $('main').prepend(p);
 }

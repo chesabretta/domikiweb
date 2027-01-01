@@ -13,8 +13,9 @@ export default async (req: Request) => {
 export const config = {
   path: [
     '/',                 // отсюда уводим на язык браузера
-    '/:lang',
-    '/:lang/',
+    // Языки перечислены поимённо: иначе функция перехватит и /kabinet/, и любой другой адрес,
+    // который должен отдаваться из public как есть
+    '/de', '/de/', '/ru', '/ru/', '/uk', '/uk/', '/fr', '/fr/',
     '/api/*',
     '/photo/*',
     '/sitemap.xml',
