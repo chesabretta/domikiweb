@@ -46,6 +46,11 @@ export const WORDS = {
   more: ['Mehr erfahren', 'Подробнее', 'Докладніше', 'En savoir plus'],
   no_houses: ['Die Häuser werden gerade eingerichtet.', 'Домики пока готовятся.', 'Будиночки поки готуються.', 'Les chalets sont en préparation.'],
 
+  // места под настоящие фотографии: подпись видна, пока фото не загружено
+  photo_here: ['Hier kommt ein Foto', 'Здесь будет фотография', 'Тут буде фотографія', 'Photo à venir'],
+  photo_place: ['Foto der Anlage', 'Фото территории', 'Фото території', 'Photo du site'],
+  photo_house: ['Foto des Hauses', 'Фото домика', 'Фото будиночка', 'Photo du chalet'],
+
   // метки отличий
   tag_dog: ['Hunde erlaubt', 'Можно с собакой', 'Можна з собакою', 'Chiens admis'],
   tag_bbq: ['Grill', 'Мангал', 'Мангал', 'Barbecue'],
