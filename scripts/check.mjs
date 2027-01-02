@@ -29,13 +29,16 @@ if (!/^(sk|rk)_test_/.test(KEY)) quit(KEY.includes('_live_')
   ? 'Стоп: в .env боевой ключ. Проверка идёт только с sk_test_, иначе спишутся настоящие деньги.'
   : 'В .env нет ключа sk_test_. Он берётся на dashboard.stripe.com/test/apikeys.');
 
-// На время прогона подменяем окружение: свой секрет вебхука, почта выключена. Исходный .env вернём в конце
-writeFileSync('.env', [
+// На время прогона подменяем окружение: свой секрет вебхука, почта выключена. Исходный .env вернём в конце.
+// Пишем и в файл, и в process.env: функции берут переменные из окружения процесса
+const lines = [
   `STRIPE_SECRET_KEY=${KEY}`,
-  `STRIPE_PUBLISHABLE_KEY=${vars.STRIPE_PUBLISHABLE_KEY || ''}`,
+  `STRIPE_PUBLISHABLE_KEY=${vars.STRIPE_PUBLISHABLE_KEY || 'pk_test_x'}`,
   vars.STRIPE_API_BASE ? `STRIPE_API_BASE=${vars.STRIPE_API_BASE}` : '',
   `STRIPE_WEBHOOK_SECRET=${HOOK}`, 'RESEND_API_KEY=', 'DEV=1',
-].filter(Boolean).join('\n') + '\n');
+].filter(Boolean);
+writeFileSync('.env', lines.join('\n') + '\n');
+for (const l of lines) { const i = l.indexOf('='); process.env[l.slice(0, i)] = l.slice(i + 1); }
 
 const version = readFileSync(new URL('../src/stripe.js', import.meta.url), 'utf8').match(/VERSION = '([^']+)'/)[1];
 async function stripe(method, path, params = {}) {
