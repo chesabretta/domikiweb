@@ -136,13 +136,13 @@ section,footer{scroll-margin-top:calc(var(--шапка-область) + 56px)}
 }
 
 /* ——— текстовые ссылки вместо кнопок: линия слева направо ——— */
-.линия{position:relative;display:inline-block;font-size:var(--кегль-подпись);color:var(--тихий);
+.link{position:relative;display:inline-block;font-size:var(--кегль-подпись);color:var(--тихий);
   text-decoration:none;border:0;background:none;padding:0;cursor:pointer;font-family:inherit;
   transition:color var(--ход) var(--мягкая)}
-.линия::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:1px;background:currentColor;
+.link::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:1px;background:currentColor;
   transform:scaleX(0);transform-origin:left;transition:transform var(--ход) var(--мягкая)}
-.линия:hover{color:var(--чернила)}
-.линия:hover::after{transform:scaleX(1)}
+.link:hover{color:var(--чернила)}
+.link:hover::after{transform:scaleX(1)}
 
 /* ——— кнопки ———
    Отступление от эталона, названное вслух: у них кнопок нет совсем, есть текст
@@ -328,7 +328,7 @@ tr.sum td{border-top:1px solid var(--линия);font-weight:700;font-size:var(-
 /* ——— галерея ——— */
 #photos{max-width:none;background:var(--уголь)}
 #photos .top{background:rgba(20,18,15,.4);position:absolute;inset:0 0 auto;z-index:2}
-#photos .top .линия{color:var(--светлый)}
+#photos .top .link{color:var(--светлый)}
 #strip{display:flex;height:100dvh;overflow-x:auto;scroll-snap-type:x mandatory}
 #strip figure{flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;
   display:grid;grid-template-rows:1fr auto;padding:72px 0 92px}
