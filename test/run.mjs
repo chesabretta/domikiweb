@@ -37,6 +37,8 @@ const db = async (sql) => (await dev.db.query(sql)).rows;
 async function up() {
   dev = new NetlifyDev({ projectRoot: process.cwd(), logger: { log() {}, error() {}, warn() {}, debug() {} } });
   await dev.start();
+  // Таблицы должны быть до первого запроса: иначе сервер не ответит и стенд решит, что он не поднялся
+  await dev.db.applyMigrations('netlify/database/migrations');
   server = createServer(async (req, res) => {
     // Тело читаем целиком: иначе двоичные файлы (фото) портятся по дороге
     const chunks = [];

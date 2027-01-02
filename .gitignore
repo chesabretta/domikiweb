@@ -1,16 +1,15 @@
 # Ключи, пароли и настройки окружения — никогда в git
-.dev.vars
 .env
 .env.*
 !.env.example
+.dev.vars
 .dostupy.local.md
 
-# Локальная база, фото и состояние Netlify
+# Зависимости, локальная база, фото и рабочие папки
+node_modules/
 .netlify/
 .test-state/
-
-# Зависимости и сборка
-node_modules/
+.check-state/
 dist/
 .cache/
 
@@ -18,11 +17,3 @@ dist/
 .DS_Store
 *.log
 .vscode/
-
-# Код сайта: зависимости и локальные данные
-app/node_modules/
-app/.wrangler/
-app/.test-state/
-app/.check-state/
-app/.dev.vars
-app/.env
