@@ -4,12 +4,18 @@ import { pbkdf2Sync } from 'node:crypto';
 import { fakeStripe } from './fake-stripe.mjs';
 import { ownerSql } from '../scripts/owner.mjs';
 import { quote as price } from '../src/price.js';
-import { readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { errorText, formats, LANGS, WORDS, words } from '../public/lib/words.js';
 import { MAIL } from '../src/defaults.js';
 import { NetlifyDev } from '@netlify/dev';
 
 const PORT = 8790, SP = 8791, MP = 8792, BASE = `http://localhost:${PORT}`, SECRET = 'whsec_test';
+
+// Прогон подменяет .env своими значениями. Исходный возвращаем при любом выходе:
+// иначе тест стёр бы настоящие ключи, которые лежат в этом же файле
+const envWas = existsSync('.env') ? readFileSync('.env', 'utf8') : null;
+const envBack = () => { if (envWas === null) rmSync('.env', { force: true }); else writeFileSync('.env', envWas); };
+for (const sig of ['exit', 'SIGINT', 'SIGTERM']) process.on(sig, () => { envBack(); if (sig !== 'exit') process.exit(1); });
 
 // Ключи и адреса имитаций. Stripe можно выключить: проверяем, что сайт живёт заявками
 // Функции видят переменные из .env, поэтому пишем их туда до запуска среды

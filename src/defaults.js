@@ -25,7 +25,7 @@ export const SETTINGS = {
   contact: { phone: '', whatsapp: '', email: '', instagram: '', facebook: '', site_author: '' },
   business: {
     name: '', address: '', siret: '', status: '', vat_note: '',
-    holder: '', iban: '', bic: '', hosting: 'Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA',
+    holder: '', iban: '', bic: '', hosting: 'Netlify, Inc., [À COMPLÉTER : adresse et téléphone de l’hébergeur], USA',
     mediator_name: '', mediator_url: '',
   },
   codes: { gate_code: '' }, // код шлагбаума; код ключного бокса у каждого домика свой
@@ -485,7 +485,7 @@ Données collectées : nom, téléphone, e-mail, adresse, dates du séjour, nomb
 
 Finalités : gestion de la réservation, facturation, messages relatifs au séjour.
 
-Destinataires : Stripe (paiement et factures), Resend (envoi des e-mails), Cloudflare (hébergement).
+Destinataires : Stripe (paiement et factures), Resend (envoi des e-mails), Netlify (hébergement).
 
 Durée de conservation : [À COMPLÉTER]
 

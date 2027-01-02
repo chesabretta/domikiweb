@@ -50,7 +50,7 @@ description: Stripe для сайта домиков в Boofzheim — подкл
 
 ## Ключи
 
-Только тестовые (`sk_test_`, `pk_test_`), пока идёт проверка. Ключи никогда не попадают в git и в чат: `.dev.vars` на компьютере, Environment variables в Netlify. Локально: `npx @stripe/cli login`, затем `npm run stripe` — он напечатает `whsec_...` для `STRIPE_WEBHOOK_SECRET`.
+Только тестовые (`sk_test_`, `pk_test_`), пока идёт проверка. Ключи никогда не попадают в git и в чат: `.env` на компьютере, Environment variables в Netlify. Локально: `npx @stripe/cli login`, затем `npm run stripe` — он напечатает `whsec_...` для `STRIPE_WEBHOOK_SECRET`.
 
 ## Проверка перед «готово»
 
