@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sharpink — чем показать 2 % против 8 %</title>
+<style>
+@font-face{font-family:'Hv';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/hv-400.woff2') format('woff2')}
+@font-face{font-family:'Hv';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/hv-700.woff2') format('woff2')}
+
+:root{
+  --бумага:#FFFFFF; --чернила:#121014; --тихий:#6E6A70; --линия:#E6E2E7;
+  --розовый:#F08DBB; --розовый-2:#E774AB;
+  --мягкая:cubic-bezier(.38,0,.215,1);
+  --п:1;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; padding:24px 34px 120px;
+  background:var(--бумага); color:var(--чернила);
+  font-family:'Hv',Helvetica,Arial,sans-serif; font-weight:400;
+}
+h1{font-size:17px;font-weight:700;margin:0 0 4px}
+.подсказка{font-size:13px;color:var(--тихий);margin:0 0 18px;max-width:70ch;line-height:1.5}
+
+.пульт{
+  position:sticky; top:0; z-index:5;
+  background:var(--бумага); padding:12px 0 16px;
+  display:flex; align-items:center; gap:14px;
+  border-bottom:1px solid var(--линия); margin-bottom:34px;
+}
+.пульт input{width:min(460px,52vw)}
+.пульт span{font-size:13px;color:var(--тихий);font-variant-numeric:tabular-nums}
+.пульт button{font:inherit;font-size:13px;padding:6px 12px;cursor:pointer;
+  background:#EFECEF;border:0;border-radius:8px;color:var(--чернила)}
+
+.вариант{padding:38px 0 46px;border-top:1px solid var(--линия)}
+.вариант__имя{font-size:13px;color:var(--тихий);margin:0 0 26px;line-height:1.5;max-width:72ch}
+.вариант__имя b{color:var(--чернила);font-weight:700}
+.сцена{max-width:640px}
+.метка{font-size:13px;color:var(--тихий);display:block;margin:0 0 clamp(20px,3vh,40px)}
+
+/* общий ход появления: всё живёт от --п, как от прокрутки */
+.ход{opacity:calc(var(--п));transform:translateY(calc((1 - var(--п)) * 60px))}
+
+/* ===== А. два числа и линия (то, что стоит сейчас) ===== */
+.а-ряд{display:flex;align-items:flex-end;gap:26px;flex-wrap:wrap}
+.а-часть{display:flex;flex-direction:column;gap:14px}
+.а-пара{display:flex;align-items:flex-start;gap:.06em}
+.а-знач{font-weight:700;line-height:.84;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.а-пц{font-weight:700;line-height:1}
+.а-часть .а-знач{font-size:3.4rem;color:var(--тихий)}
+.а-часть .а-пц{font-size:1.4rem;color:var(--тихий);margin-top:.16em}
+.а-часть.-наш .а-знач{font-size:9rem;color:var(--розовый-2)}
+.а-часть.-наш .а-пц{font-size:2.4rem;color:var(--розовый-2);margin-top:.22em}
+.а-кто{font-size:12px;line-height:1.35;letter-spacing:.06em;text-transform:uppercase;color:var(--тихий)}
+.а-мост{flex:1 1 60px;height:1px;background:var(--линия);margin-bottom:46px;
+  transform:scaleX(var(--п));transform-origin:left center}
+
+/* ===== Б. сто точек: сто человек, закрашены те, кто купил ===== */
+.б-пара{display:grid;grid-template-columns:1fr 1fr;gap:54px}
+.сто{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
+.точка{display:block;aspect-ratio:1;border-radius:50%;background:var(--линия);
+  transform:scale(calc(.5 + var(--п) * .5))}
+.точка.-есть{background:var(--чернила)}
+.б-блок.-наш .точка.-есть{background:var(--розовый-2)}
+.б-подпись{display:flex;align-items:baseline;gap:10px;margin:20px 0 0}
+.б-подпись b{font-weight:700;font-size:2rem;line-height:1;letter-spacing:-.03em}
+.б-блок.-наш .б-подпись b{color:var(--розовый-2)}
+.б-подпись span{font-size:12px;color:var(--тихий)}
+
+/* ===== В. полосы: горизонтальные, без осей и сетки ===== */
+.в-строка{display:grid;grid-template-columns:1fr auto;align-items:center;gap:18px;margin-bottom:26px}
+.в-полоса{height:30px;border-radius:15px;background:var(--линия);overflow:hidden}
+.в-полоса i{display:block;height:100%;border-radius:15px;background:var(--чернила);
+  transform-origin:left center;transform:scaleX(var(--п))}
+.в-строка.-наш .в-полоса i{background:linear-gradient(90deg,#E774AB,#F8A9CF)}
+.в-чис{font-weight:700;font-size:1.6rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums;min-width:3.4ch;text-align:right}
+.в-строка.-наш .в-чис{font-size:2.6rem;color:var(--розовый-2)}
+.в-кто{font-size:12px;color:var(--тихий);margin:0 0 8px}
+
+/* ===== Г. одно число во всю ширину, второе зачёркнуто рядом ===== */
+.г-крупно{display:flex;align-items:flex-start;gap:.05em;margin:0}
+.г-крупно b{font-weight:700;font-size:15rem;line-height:.8;letter-spacing:-.05em;color:var(--розовый-2)}
+.г-крупно i{font-style:normal;font-weight:700;font-size:4rem;line-height:1;color:var(--розовый-2);margin-top:.18em}
+.г-низ{display:flex;align-items:baseline;gap:18px;margin-top:26px;flex-wrap:wrap}
+.г-было{font-size:1.1rem;color:var(--тихий);text-decoration:line-through;text-decoration-thickness:1px}
+.г-текст{font-size:14px;color:var(--тихий);max-width:40ch;line-height:1.5}
+</style>
+</head>
+<body>
+
+<h1>Чем показать 2 % против 8 %</h1>
+<p class="подсказка">Ползунок — это прокрутка: слева блок ещё не появился, справа появился целиком.
+Шрифт, цвета и ход появления везде те же, что на сайте. Выбирать надо один; остальные уберу.</p>
+
+<div class="пульт">
+  <input id="ход" type="range" min="0" max="1" step="0.005" value="1">
+  <span id="число">1.00</span>
+  <button id="прогон" type="button">Прогнать</button>
+</div>
+
+<section class="вариант">
+  <p class="вариант__имя"><b>А — как сейчас.</b> Маленькое серое число, линия, огромное розовое.
+  Разницу держит только кегль.</p>
+  <div class="сцена ход">
+    <span class="метка">доля покупок</span>
+    <div class="а-ряд">
+      <div class="а-часть">
+        <span class="а-пара"><span class="а-знач" data-счёт="2">0</span><span class="а-пц">%</span></span>
+        <span class="а-кто">обычный<br>интернет-магазин</span>
+      </div>
+      <span class="а-мост"></span>
+      <div class="а-часть -наш">
+        <span class="а-пара"><span class="а-знач" data-счёт="8">0</span><span class="а-пц">%</span></span>
+        <span class="а-кто">страница,<br>которую собрали мы</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="вариант">
+  <p class="вариант__имя"><b>Б — сто точек.</b> Сто кружков это сто человек, которые открыли страницу.
+  Закрашены те, кто купил: двое и восемь. Проценты становятся людьми.</p>
+  <div class="сцена ход" style="max-width:720px">
+    <span class="метка">из ста человек, открывших страницу</span>
+    <div class="б-пара">
+      <div class="б-блок">
+        <div class="сто" data-точек="2"></div>
+        <p class="б-подпись"><b data-счёт="2">0</b><span>обычный интернет-магазин</span></p>
+      </div>
+      <div class="б-блок -наш">
+        <div class="сто" data-точек="8"></div>
+        <p class="б-подпись"><b data-счёт="8">0</b><span>страница, которую собрали мы</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="вариант">
+  <p class="вариант__имя"><b>В — две полосы.</b> Тот же смысл, что у столбиков, но лёжа и без осей,
+  сетки и подписей по краю. Полосы растут слева направо, пока крутишь.</p>
+  <div class="сцена ход">
+    <span class="метка">доля покупок</span>
+    <p class="в-кто">обычный интернет-магазин</p>
+    <div class="в-строка">
+      <span class="в-полоса"><i style="width:25%"></i></span>
+      <span class="в-чис" data-счёт="2">0</span>
+    </div>
+    <p class="в-кто">страница, которую собрали мы</p>
+    <div class="в-строка -наш">
+      <span class="в-полоса"><i style="width:100%"></i></span>
+      <span class="в-чис" data-счёт="8">0</span>
+    </div>
+  </div>
+</section>
+
+<section class="вариант">
+  <p class="вариант__имя"><b>Г — одно число во всю колонку.</b> Крупно только наше, прежнее стоит
+  рядом зачёркнутым. Так делает work.co: число, под ним готовая фраза.</p>
+  <div class="сцена ход">
+    <span class="метка">доля покупок</span>
+    <p class="г-крупно"><b data-счёт="8">0</b><i>%</i></p>
+    <div class="г-низ">
+      <span class="г-было">обычно 2 %</span>
+      <span class="г-текст">из ста человек, которые открыли страницу, покупку оформляют восемь</span>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+
+  /* сто кружков в каждом поле варианта Б */
+  document.querySelectorAll('.сто').forEach(function (поле) {
+    var есть = parseInt(поле.getAttribute('data-точек'), 10) || 0;
+    for (var i = 0; i < 100; i++) {
+      var т = document.createElement('i');
+      т.className = 'точка' + (i < есть ? ' -есть' : '');
+      поле.appendChild(т);
+    }
+  });
+
+  var числа = document.querySelectorAll('[data-счёт]');
+  var ход = document.getElementById('ход');
+  var число = document.getElementById('число');
+
+  function поставить(з) {
+    з = +з;
+    document.documentElement.style.setProperty('--п', з);
+    число.textContent = з.toFixed(2);
+    for (var i = 0; i < числа.length; i++) {
+      var цель = parseFloat(числа[i].getAttribute('data-счёт')) || 0;
+      числа[i].textContent = Math.round(цель * з);
+    }
+  }
+
+  ход.addEventListener('input', function () { поставить(ход.value); });
+
+  document.getElementById('прогон').addEventListener('click', function () {
+    var начало = null, длина = 1600;
+    function шаг(t) {
+      if (начало === null) начало = t;
+      var д = Math.min(1, (t - начало) / длина);
+      var к = 1 - Math.pow(1 - д, 3);
+      ход.value = к; поставить(к);
+      if (д < 1) requestAnimationFrame(шаг);
+    }
+    ход.value = 0; поставить(0);
+    requestAnimationFrame(шаг);
+  });
+
+  поставить(1);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sharpink — типографика ряда: текст слева, картинка справа</title>
+<style>
+@font-face{font-family:'Hv';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/hv-400.woff2') format('woff2')}
+@font-face{font-family:'Hv';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/hv-700.woff2') format('woff2')}
+
+:root{
+  --бумага:#FFFFFF;
+  --чернила:#121014;
+  --серый:#8B878E;
+  --тихий:#6E6A70;
+  --линия:rgba(18,16,20,.14);
+  --акцент:#E774AB;
+  --поле:56px;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--бумага); color:var(--чернила);
+  font-family:'Hv',Helvetica,Arial,sans-serif; font-weight:400;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* служебная шапка листа, не часть подач */
+.лист-шапка{
+  padding:26px var(--поле) 0;
+  font-size:12px; line-height:1.5; color:var(--тихий); max-width:86ch;
+}
+.лист-шапка b{color:var(--чернила);font-weight:700}
+
+/* ---- общая рама подачи ------------------------------------------------
+   Устройство взято у locomotive: сверху тонкая линия во всю ширину,
+   под ней служебная строка (ярлык слева мелким, всё остальное правее),
+   дальше широкий ряд. Ничего не центрировано, всё висит на левом крае. */
+.подача{padding:0 var(--поле) 120px}
+.шов{border-top:1px solid var(--линия);padding-top:18px;margin-top:88px}
+.служебка{
+  display:grid; grid-template-columns:120px 1fr;
+  gap:24px; margin-bottom:clamp(48px,9vh,110px);
+}
+.ярлык{
+  font-size:11px; line-height:1.4; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--тихий); margin:0;
+}
+.служебка p{margin:0;font-size:13px;line-height:1.5;color:var(--тихий);max-width:52ch}
+
+/* сам ряд: слева текст, справа картинка */
+.ряд{display:grid;grid-template-columns:1.1fr 1.25fr;gap:clamp(40px,6vw,110px);align-items:start}
+.ряд__кадр img{display:block;width:100%;height:auto;border-radius:2px}
+.подпись-кадра{
+  margin:12px 0 0; font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--тихий);
+}
+
+/* =====================================================================
+   1. Ярлык в поле. Число отдельной строкой во всю колонку, знак процента
+   мельче и надстрочно (приём work.co), под ним одна фраза обычным кеглем.
+   Слева от всего этого узкая колонка-ярлык, как «About» и «Context»
+   в кейсах locomotive. */
+.а{display:grid;grid-template-columns:120px 1fr;gap:24px}
+.а__число{
+  margin:0; font-weight:700; font-size:clamp(5rem,11vw,9.5rem);
+  line-height:.82; letter-spacing:-.045em; font-variant-numeric:tabular-nums;
+  display:flex; align-items:flex-start; gap:.04em;
+}
+.а__число sup{font-size:.26em;line-height:1;margin-top:.22em;font-weight:700}
+.а__фраза{
+  margin:clamp(22px,3.6vh,42px) 0 0; max-width:34ch;
+  font-size:clamp(1rem,1.5vw,1.3rem); line-height:1.35; color:var(--серый);
+}
+.а__фраза b{color:var(--чернила);font-weight:700}
+.а__было{
+  margin:16px 0 0; font-size:12px; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--тихий);
+}
+
+/* =====================================================================
+   2. Число внутри фразы. Приём locomotive с «SEP.14—16»: цифра набрана
+   тем же кеглем и тем же шрифтом, что слова, и живёт в строке,
+   а не висит отдельным объектом. Второе число уходит в мелкую сноску. */
+.б__заголовок{
+  margin:0; font-weight:700;
+  font-size:clamp(1.9rem,3.9vw,3.5rem); line-height:1.04; letter-spacing:-.03em;
+  max-width:16ch;
+}
+.б__заголовок em{font-style:normal;color:var(--акцент)}
+.б__сноска{
+  margin:clamp(26px,4vh,46px) 0 0; padding-top:14px;
+  border-top:1px solid var(--линия);
+  display:grid; grid-template-columns:120px 1fr; gap:24px;
+  font-size:13px; line-height:1.5; color:var(--тихий);
+}
+.б__сноска span:first-child{letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+
+/* =====================================================================
+   3. Нумерованный список. Прямой приём truck-n-roll: крупная цифра стоит
+   колонкой слева, мелкий абзац справа, между пунктами тонкая линия. */
+.в__пункт{
+  display:grid; grid-template-columns:86px 1fr; gap:22px;
+  padding:22px 0; border-top:1px solid var(--линия);
+  align-items:start;
+}
+.в__пункт:last-child{border-bottom:1px solid var(--линия)}
+.в__ном{
+  margin:0; font-weight:700; font-size:clamp(2.4rem,4.4vw,3.6rem);
+  line-height:.86; letter-spacing:-.04em; font-variant-numeric:tabular-nums;
+}
+.в__пункт.-наш .в__ном{color:var(--акцент)}
+.в__текст{margin:0;font-size:15px;line-height:1.45;color:var(--серый);max-width:40ch}
+.в__текст b{color:var(--чернила);font-weight:700}
+
+/* =====================================================================
+   4. Надстрочные сноски. Приём dulcedo: цифра крошечная и надстрочная,
+   стоит прямо за словом, а расшифровки собраны внизу мелкой колонкой.
+   Крупного числа нет вообще — цифры работают как разметка текста. */
+.г__заголовок{
+  margin:0; font-weight:700;
+  font-size:clamp(1.7rem,3.3vw,2.9rem); line-height:1.1; letter-spacing:-.028em;
+  max-width:18ch;
+}
+.г__заголовок sup{font-size:.34em;letter-spacing:0;vertical-align:super;color:var(--акцент)}
+.г__ключ{
+  margin:clamp(28px,4.5vh,52px) 0 0; display:grid; gap:12px;
+  font-size:13px; line-height:1.45; color:var(--тихий); max-width:46ch;
+}
+.г__ключ div{display:grid;grid-template-columns:22px 1fr;gap:10px}
+.г__ключ b{font-weight:700;color:var(--акцент);font-size:11px}
+
+@media (max-width:899px){
+  :root{--поле:20px}
+  .ряд,.а,.б__сноска{grid-template-columns:1fr}
+  .служебка{grid-template-columns:1fr;gap:10px}
+}
+</style>
+</head>
+<body>
+
+<p class="лист-шапка"><b>Четыре подачи одного ряда.</b> Слева текст, справа картинка —
+везде одинаково. Отличается только то, как в тексте живут цифры. Типографика взята
+с locomotive.ca и work.co: узкая колонка-ярлык в левом поле, тонкая линия вместо рамки,
+ничего по центру, цифра либо огромная и голая, либо вшита в строку, либо надстрочная.</p>
+
+<!-- ============ 1 ============ -->
+<section class="подача">
+  <div class="шов"></div>
+  <div class="служебка">
+    <p class="ярлык">01 — Результат</p>
+    <p>Число во всю колонку, знак процента втрое мельче и прижат к верху. Прежняя цифра
+    не рисуется вторым объектом, а уходит в мелкую строку под фразой.</p>
+  </div>
+  <div class="ряд">
+    <div class="ряд__текст">
+      <div class="а">
+        <p class="ярлык">Доля<br>покупок</p>
+        <div>
+          <p class="а__число">8<sup>%</sup></p>
+          <p class="а__фраза">Из ста человек, которые открыли страницу,
+          покупку оформляют <b>восемь</b>.</p>
+          <p class="а__было">было 2 %</p>
+        </div>
+      </div>
+    </div>
+    <figure class="ряд__кадр" style="margin:0">
+      <img src="img/alex-zakaz.jpg" alt="">
+      <figcaption class="подпись-кадра">deutschmitalex.de — страница заказа</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="подача">
+  <div class="шов"></div>
+  <div class="служебка">
+    <p class="ярлык">02 — Фраза</p>
+    <p>Цифра набрана тем же кеглем и тем же шрифтом, что слова, и стоит внутри строки.
+    Отдельного «блока с цифрами» на странице нет вообще.</p>
+  </div>
+  <div class="ряд">
+    <div class="ряд__текст">
+      <h2 class="б__заголовок">Покупку оформляют <em>8&nbsp;%</em> вместо двух</h2>
+      <div class="б__сноска">
+        <span>Замер</span>
+        <span>Три месяца до страницы и три после, тот же товар, тот же трафик.
+        Обычная доля в интернет-магазине — около 2 %.</span>
+      </div>
+    </div>
+    <figure class="ряд__кадр" style="margin:0">
+      <img src="img/alex-komplekt.jpg" alt="">
+      <figcaption class="подпись-кадра">deutschmitalex.de — комплект</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="подача">
+  <div class="шов"></div>
+  <div class="служебка">
+    <p class="ярлык">03 — Список</p>
+    <p>Цифры стоят колонкой слева, пояснения мелким справа, между пунктами тонкая линия.
+    Приём из кейса truck-n-roll.</p>
+  </div>
+  <div class="ряд">
+    <div class="ряд__текст">
+      <div class="в__пункт">
+        <p class="в__ном">2</p>
+        <p class="в__текст"><b>Обычный интернет-магазин.</b> Столько человек из ста
+        доходит до оплаты.</p>
+      </div>
+      <div class="в__пункт -наш">
+        <p class="в__ном">8</p>
+        <p class="в__текст"><b>Страница, которую собрали мы.</b> Тот же товар,
+        тот же трафик, замер за три месяца.</p>
+      </div>
+    </div>
+    <figure class="ряд__кадр" style="margin:0">
+      <img src="img/alex-otzyvy.jpg" alt="">
+      <figcaption class="подпись-кадра">deutschmitalex.de — отзывы</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="подача">
+  <div class="шов"></div>
+  <div class="служебка">
+    <p class="ярлык">04 — Сноски</p>
+    <p>Крупного числа нет. Цифры крошечные и надстрочные, стоят прямо за словами,
+    а расшифровки собраны внизу мелкой колонкой. Приём из кейса dulcedo.</p>
+  </div>
+  <div class="ряд">
+    <div class="ряд__текст">
+      <h2 class="г__заголовок">Страница<sup>1</sup> вместо переписки<sup>2</sup>:
+      до покупки доходят вчетверо чаще<sup>3</sup></h2>
+      <div class="г__ключ">
+        <div><b>1</b><span>одна страница с ценой, составом и кнопкой оплаты</span></div>
+        <div><b>2</b><span>раньше каждый вопрос разбирался в личке руками</span></div>
+        <div><b>3</b><span>8 % против 2 %, три месяца замера, тот же трафик</span></div>
+      </div>
+    </div>
+    <figure class="ряд__кадр" style="margin:0">
+      <img src="img/alex-faq.jpg" alt="">
+      <figcaption class="подпись-кадра">deutschmitalex.de — вопросы</figcaption>
+    </figure>
+  </div>
+</section>
+
+</body>
+</html>

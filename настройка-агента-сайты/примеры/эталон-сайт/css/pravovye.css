@@ -1,0 +1,261 @@
+/* ==========================================================================
+   sharpink — общий стиль правовых страниц (Impressum, Datenschutz)
+
+   Зачем файл. До 06.12 обе страницы были тёмные, с розовыми маркерами и
+   шрифтом Inter Tight: они достались из старой версии сайта и выглядели
+   как чужая вставка. Ханна попросила привести их к виду самого сайта:
+   «на белом фоне, именно для этой страницы». Поэтому здесь ровно те же
+   цвета, тот же шрифт Hv, та же шкала кеглей и та же выключка текста по
+   обеим сторонам, что на главной.
+
+   Разметку страниц этот файл не меняет: классы остались прежние
+   (.nav, .wrap, .doc, .link, .stand), поменялся только их вид.
+   ========================================================================== */
+
+/* Golos Text, Paratype, OFL 1.1. Стоял Helvetica, у которой лицензии на
+   веб нет: разбор в ../../шрифты-и-лицензии.md (замена 06.12). Файл
+   переменный, поэтому вес задан диапазоном, а не двумя начертаниями.
+   Части по алфавитам те же, что на главной */
+@font-face{font-family:'Golos Text';font-style:normal;font-weight:400 700;font-display:swap;
+  src:url('../fonts/golos-cyrillic.woff2') format('woff2');
+  unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
+@font-face{font-family:'Golos Text';font-style:normal;font-weight:400 700;font-display:swap;
+  src:url('../fonts/golos-cyrillic-ext.woff2') format('woff2');
+  unicode-range:U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F}
+@font-face{font-family:'Golos Text';font-style:normal;font-weight:400 700;font-display:swap;
+  src:url('../fonts/golos-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Golos Text';font-style:normal;font-weight:400 700;font-display:swap;
+  src:url('../fonts/golos-latin-ext.woff2') format('woff2');
+  unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+
+:root{
+  --бумага:#FFFFFF;
+  --чернила:#121014;
+  --тихий:#6E6A70;
+  --серый:#8B878E;
+  --линия:rgba(18,16,20,.12);
+  --светлый:#F4F1EF;
+  --розовый:#F08DBB;
+
+  --поле:8px;
+  --шапка-высота:52px;
+  --шапка-радиус:14px;
+  --шапка-паддинг:16px;
+
+  --мягкая:cubic-bezier(.38,0,.215,1);
+
+  /* та же шкала, что на главной: три кегля на всю страницу и ни одного
+     лишнего. Заголовок страницы идёт крупным, разделы — заголовочным,
+     текст — текстовым, подписи — 13px */
+  --кегль-крупно:clamp(1.5rem,4.1vw,3.75rem);
+  --кегль-заголовок:clamp(1.35rem,2.4vw,2.2rem);
+  --кегль-текст:clamp(1.05rem,1.7vw,1.6rem);
+  --кегль-подпись:13px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+/* те же разрешённые переносы, что на главной: немецкие слова длинные,
+   и без них выключка по обоим краям рвёт строку дырами */
+:where(p,li,blockquote,address){hyphenate-limit-chars:5 2 2}
+html{-webkit-text-size-adjust:100%;background:var(--бумага);scroll-behavior:smooth}
+html,body{overscroll-behavior-y:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+body{
+  background:var(--бумага);
+  color:var(--чернила);
+  font-family:'Golos Text',Helvetica,Arial,sans-serif;
+  font-size:16px;
+  line-height:1.25;
+  -webkit-font-smoothing:antialiased;
+}
+
+a{color:inherit}
+:focus-visible{outline:2px solid var(--розовый);outline-offset:3px;border-radius:8px}
+::selection{background:rgba(240,141,187,.35)}
+
+/* ширина колонки. Текста тут много и он немецкий, поэтому строка короче,
+   чем на главной: выключка по обеим сторонам на длинной строке в немецком
+   разводит слова дырами */
+.wrap{width:min(760px, 100% - 40px); margin-inline:auto}
+
+/* ===== шапка =============================================================
+   Плашка та же, что на главной: скруглённый прямоугольник в поле 8px,
+   белая, держится размытием. Вырез и его счёт сюда не переносятся —
+   им нечего считать, на этой странице нет сцены. */
+.nav{
+  position:sticky; top:var(--поле); z-index:20;
+  width:calc(100% - var(--поле) * 2);
+  margin:var(--поле) auto 0;
+  height:var(--шапка-высота);
+  border-radius:var(--шапка-радиус);
+  background:rgba(255,255,255,.72);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+.nav .wrap{width:100%; max-width:none; padding-inline:var(--шапка-паддинг)}
+.nav-in{
+  height:var(--шапка-высота);
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+}
+.logo{
+  display:flex; align-items:center; gap:9px;
+  text-decoration:none; color:var(--чернила);
+  font-weight:700; font-size:16px; letter-spacing:-.02em;
+}
+/* знак тот же самолётик, что в подвале главной: без розовой плашки,
+   просто контур цвета текста */
+.logo b{display:grid; place-items:center; flex:none; width:20px; height:20px}
+.logo b svg{width:20px; height:20px; fill:currentColor}
+
+/* ссылка «на главную» — не кнопка, а пункт с той же выезжающей линией,
+   что у пунктов шапки главной страницы */
+.btn{
+  position:relative;
+  display:inline-flex; align-items:center; gap:8px;
+  text-decoration:none; color:var(--чернила);
+  font-size:15px; line-height:1.25; letter-spacing:.005em;
+  padding:6px 0;
+}
+.btn svg{
+  width:12px; height:12px; overflow:visible;
+  fill:none; stroke:currentColor; stroke-width:1.2;
+  stroke-linecap:round; stroke-linejoin:round;
+  transition:transform .42s var(--мягкая);
+}
+.btn:hover svg{transform:translate(4px,-4px)}
+.btn::after{
+  content:''; position:absolute; left:0; right:0; bottom:2px;
+  height:1px; background:currentColor;
+  transform:scaleX(0); transform-origin:left center;
+  transition:transform .42s var(--мягкая);
+}
+.btn:hover::after{transform:scaleX(1)}
+
+/* ===== страница ========================================================== */
+main{padding:clamp(48px,12svh,120px) 0 20px}
+
+h1{
+  font-weight:700;
+  font-size:var(--кегль-крупно); line-height:1.06; letter-spacing:-.015em;
+  color:var(--чернила);
+  text-align:center;
+}
+
+/* Плашки вокруг текста нет: на белом она превратилась бы в серый
+   прямоугольник, которого на главной нигде нет. Разделы разделяет линия */
+.doc{margin-top:clamp(32px,7svh,72px)}
+
+.doc h2{
+  margin-top:clamp(34px,6svh,64px);
+  padding-top:clamp(22px,4svh,36px);
+  border-top:1px solid var(--линия);
+  font-weight:700;
+  font-size:var(--кегль-заголовок); line-height:1.12; letter-spacing:-.012em;
+  color:var(--чернила);
+}
+.doc h2:first-child{border-top:0; padding-top:0; margin-top:0}
+.doc h3{
+  margin-top:clamp(20px,3svh,30px);
+  font-weight:700;
+  font-size:calc(var(--кегль-текст) * .92); line-height:1.2;
+  color:var(--чернила);
+}
+
+/* выключка та же, что в текстовых колонках главной: по обеим сторонам,
+   с переносами. Без переносов немецкие слова рвут строку дырами */
+.doc p,
+.doc address,
+.doc li{
+  margin-top:clamp(10px,1.6svh,16px);
+  color:var(--тихий);
+  font-size:calc(var(--кегль-текст) * .82); line-height:1.6;
+  text-align:justify;
+  hyphens:auto; -webkit-hyphens:auto;
+}
+.doc address{font-style:normal; text-align:left; hyphens:none; -webkit-hyphens:none}
+.doc ul{margin-top:clamp(10px,1.6svh,16px); padding-left:20px}
+.doc li{margin-top:4px}
+.doc li::marker{color:var(--чернила)}
+.doc strong{color:var(--чернила); font-weight:700}
+
+/* ссылка внутри текста: цвет не меняется, по наведению снизу выезжает
+   чёрная линия — тот же приём, что у почты в блоке «Написать мне» */
+.link{
+  position:relative; display:inline-block;
+  color:var(--чернила); text-decoration:none;
+  word-break:break-word;
+}
+.link::after{
+  content:''; position:absolute; left:0; right:0; bottom:-2px;
+  height:1px; background:var(--чернила);
+  transform:scaleX(0); transform-origin:left center;
+  transition:transform .42s var(--мягкая);
+}
+.link:hover::after{transform:scaleX(1)}
+
+.stand{
+  margin-top:clamp(28px,5svh,48px) !important;
+  color:var(--серый);
+  font-size:var(--кегль-подпись); letter-spacing:.09em; text-transform:uppercase;
+  text-align:left !important;
+}
+
+/* ===== подвал ============================================================
+   Та же мелкая строка в капители, что внизу главной, и те же выезжающие
+   подчёркивания у ссылок */
+footer{
+  margin-top:clamp(60px,12svh,140px);
+  padding:clamp(24px,4svh,40px) 0 calc(32px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--линия);
+}
+footer .wrap{
+  display:flex; flex-wrap:wrap; gap:14px clamp(20px,3vw,48px);
+  align-items:baseline; justify-content:space-between;
+  font-size:11px; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--серый);
+}
+footer nav{display:flex; flex-wrap:wrap; gap:clamp(14px,2vw,30px)}
+footer a{position:relative; color:var(--серый); text-decoration:none}
+footer a::after{
+  content:''; position:absolute; left:0; right:0; bottom:-3px;
+  height:1px; background:currentColor;
+  transform:scaleX(0); transform-origin:left center;
+  transition:transform .42s var(--мягкая);
+}
+footer a:hover::after{transform:scaleX(1)}
+
+/* ===== телефон ===========================================================
+   Поля меньше, кегли те же (их считает clamp), выключка по обеим сторонам
+   остаётся: колонка узкая, но переносы её держат */
+@media (max-width:899px){
+  .wrap{width:calc(100% - 40px)}
+  main{padding-top:clamp(36px,9svh,80px)}
+  /* Было calc(--кегль-текст * .78) — на 390 пикселях это 13, то есть
+     юридический текст, который и так читают неохотно, набран мельче
+     всего остального на сайте. 16/1.6 — тот же размер, что в основных
+     текстах главной (правка 06.12).
+     Выключка по двум краям на колонке в 350 пикселей рвёт немецкие
+     строки дырами, поэтому здесь её нет: ровный левый край
+     и переносы. */
+  .doc p,.doc address,.doc li{
+    font-size:16px; line-height:1.6;
+    text-align:left;
+  }
+  .doc h2{font-size:clamp(22px,6vw,30px)}
+  h1{font-size:clamp(28px,8.6vw,44px); text-align:left}
+  /* палец вместо курсора: те же три вещи, что на главной */
+  a,summary{touch-action:manipulation; -webkit-tap-highlight-color:transparent}
+  .link{padding:3px 0}
+  .btn{min-height:44px}
+  footer .wrap{flex-direction:column; align-items:flex-start; gap:12px}
+  footer a{display:inline-block; padding:6px 0}
+}
+@media (hover:none){
+  .btn:hover svg{transform:none}
+  .btn:hover::after,.link:hover::after,footer a:hover::after{transform:scaleX(0)}
+}
+@media (prefers-reduced-motion:reduce){
+  .btn svg,.btn::after,.link::after,footer a::after{transition:none}
+}
